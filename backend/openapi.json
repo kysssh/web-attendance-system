@@ -966,12 +966,32 @@
           "required": true
         },
         "responses": {
+          "201": {
+            "description": "Justificación registrada",
+            "headers": {
+              "Location": {
+                "description": "Ruta de la justificación",
+                "style": "simple",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JustificationResponse"
+                }
+              }
+            }
+          },
           "413": {
             "description": "El archivo supera el límite de carga",
             "content": {
-              "*/*": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JustificationResponse"
+                  "$ref": "#/components/schemas/AttendanceProblem"
                 }
               }
             }

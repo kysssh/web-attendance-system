@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -79,7 +80,14 @@ class JustificationController {
             @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
                     content = @Content(mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
                             schema = @Schema(implementation = JustificationForm.class))))
-    @ApiResponse(responseCode = "413", description = "El archivo supera el límite de carga")
+    @ApiResponse(responseCode = "201", description = "Justificación registrada",
+            headers = @Header(name = HttpHeaders.LOCATION, description = "Ruta de la justificación",
+                    schema = @Schema(type = "string", format = "uri-reference")),
+            content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(implementation = JustificationResponse.class)))
+    @ApiResponse(responseCode = "413", description = "El archivo supera el límite de carga",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(ref = "#/components/schemas/AttendanceProblem")))
     ResponseEntity<JustificationResponse> submit(@Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user,
             @Parameter(hidden = true) @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @Parameter(hidden = true) @RequestParam Kind kind, @Parameter(hidden = true) @RequestParam String reason,

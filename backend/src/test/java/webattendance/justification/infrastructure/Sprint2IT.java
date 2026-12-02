@@ -165,6 +165,9 @@ class Sprint2IT {
         var upload = spec.at("/paths/~1api~1v1~1me~1justifications/post");
         assertEquals("#/components/schemas/JustificationForm", upload.at("/requestBody/content/multipart~1form-data/schema/$ref").asString());
         assertEquals(1, upload.get("parameters").size());
+        assertTrue(upload.at("/responses/201/headers/Location").isObject());
+        assertEquals("#/components/schemas/JustificationResponse",
+                upload.at("/responses/201/content/application~1json/schema/$ref").asString());
         var form = spec.at("/components/schemas/JustificationForm");
         assertEquals(4, form.get("required").size());
         assertEquals("binary", form.at("/properties/file/format").asString());
