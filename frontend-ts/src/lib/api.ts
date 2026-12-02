@@ -69,31 +69,6 @@ interface BackendPersonalAttendance {
   calculations: Calculation | null
 }
 
-interface BackendCalculationsResponse {
-  presenceSeconds: number
-  computableSeconds: number
-  lunchDeductionSeconds: number
-  lunchStatus: string
-  earlyDepartureSeconds: number
-  potentialOvertimeSeconds: number
-  recognizedOvertimeSeconds: number | null
-  overtimeStatus: string
-  overtimePolicy: string
-}
-
-interface BackendAttendanceResponse {
-  id: string
-  workerId: string
-  firstNames?: string
-  lastNames?: string
-  workerType: WorkerType
-  formalStartTime: string
-  formalEndTime: string
-  entryAt: string
-  exitAt: string | null
-  calculations: BackendCalculationsResponse | null
-}
-
 function splitFullName(fullName: string): { firstNames: string; lastNames: string } {
   const parts = (fullName ?? '').trim().split(/\s+/).filter(Boolean)
   if (parts.length <= 1) return { firstNames: parts[0] ?? '', lastNames: '' }
@@ -253,7 +228,6 @@ export const api = {
   },
   /** PATCH /me/password: 204 si cambia; 400 si la contraseña actual no coincide o la nueva no cumple las reglas. */
   changeMyPassword: (currentPassword: string, newPassword: string) => request<void>('/me/password', json('PATCH', { currentPassword, newPassword })),
-  checkInSelf: () => request<BackendAttendanceResponse>('/attendance/check-in', { method: 'POST' }),
 
   // Cuentas de acceso (solo Administrador, backend 946e6c6).
   users: () => request<UserAccount[]>('/users'),
