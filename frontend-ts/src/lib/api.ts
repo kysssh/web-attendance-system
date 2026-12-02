@@ -34,7 +34,11 @@ export interface BackendScheduleResponse {
 
 interface BackendWorkerResponse {
   id: string
-  name: string
+  firstNames?: string
+  lastNames?: string
+  dni?: string | null
+  active?: boolean
+  name?: string
   type: WorkerType
 }
 
@@ -57,6 +61,8 @@ interface BackendCalculationsResponse {
 interface BackendAttendanceResponse {
   id: string
   workerId: string
+  firstNames?: string
+  lastNames?: string
   workerType: WorkerType
   formalStartTime: string
   formalEndTime: string
@@ -65,9 +71,9 @@ interface BackendAttendanceResponse {
   calculations: BackendCalculationsResponse | null
 }
 
-function splitFullName(fullName: string): { firstNames: string; lastNames: string } {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean)
-  if (parts.length <= 1) return { firstNames: parts[0] ?? fullName, lastNames: '' }
+function splitFullName(fullName?: string): { firstNames: string; lastNames: string } {
+  const parts = (fullName ?? '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length <= 1) return { firstNames: parts[0] ?? '', lastNames: '' }
   const splitAt = Math.ceil(parts.length / 2)
   return {
     firstNames: parts.slice(0, splitAt).join(' '),
@@ -76,12 +82,14 @@ function splitFullName(fullName: string): { firstNames: string; lastNames: strin
 }
 
 function mapWorker(raw: BackendWorkerResponse): Worker {
+  const legacyName = splitFullName(raw.name)
   return {
     id: raw.id,
-    ...splitFullName(raw.name),
+    firstNames: raw.firstNames ?? legacyName.firstNames,
+    lastNames: raw.lastNames ?? legacyName.lastNames,
     type: raw.type,
-    dni: null,
-    active: true,
+    dni: raw.dni ?? null,
+    active: raw.active ?? true,
   }
 }
 
@@ -102,12 +110,14 @@ function mapCalculations(raw: BackendCalculationsResponse | null): Calculation |
 }
 
 export function mapAttendanceRow(raw: BackendAttendanceResponse, worker?: Worker): DailyAttendanceRow {
-  const name = worker ? { firstNames: worker.firstNames, lastNames: worker.lastNames } : splitFullName(raw.workerId)
+  const fallbackName = worker
+    ? { firstNames: worker.firstNames, lastNames: worker.lastNames }
+    : splitFullName(raw.workerId)
   return {
     date: raw.entryAt.slice(0, 10),
     workerId: raw.workerId,
-    firstNames: name.firstNames,
-    lastNames: name.lastNames,
+    firstNames: raw.firstNames ?? fallbackName.firstNames,
+    lastNames: raw.lastNames ?? fallbackName.lastNames,
     workerType: raw.workerType,
     formalStartTime: raw.formalStartTime.slice(0, 5),
     formalEndTime: raw.formalEndTime.slice(0, 5),
