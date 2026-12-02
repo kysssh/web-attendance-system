@@ -150,15 +150,6 @@ function WorkerDialog({
   const [error, setError] = useState('')
 
   const save = async () => {
-    if (USE_MOCKS) {
-      onClose()
-      toast(worker ? 'Cambios guardados' : 'Colaborador registrado', 'Maqueta: no se guardan datos')
-      return
-    }
-    if (worker) {
-      setError('La edición de colaboradores existentes aún está pendiente en el backend (Sprint 2).')
-      return
-    }
     if (!firstNames.trim() || !lastNames.trim() || !type) {
       setError('Completa nombres, apellidos y tipo de colaborador.')
       return
@@ -167,16 +158,24 @@ function WorkerDialog({
       setError('El DNI debe contener exactamente 8 dígitos.')
       return
     }
+    const body: WorkerRequest = {
+      firstNames: firstNames.trim(),
+      lastNames: lastNames.trim(),
+      type,
+      ...(dni.trim() ? { dni: dni.trim() } : {}),
+      active,
+    }
+    if (USE_MOCKS) {
+      const saved: Worker = worker
+        ? { ...worker, ...body, dni: body.dni ?? worker.dni, active: body.active ?? worker.active }
+        : { id: `W-${Date.now()}`, ...body, dni: body.dni ?? null, active: body.active ?? true }
+      onSaved(saved)
+      toast(worker ? 'Colaborador actualizado' : 'Colaborador registrado', `${saved.firstNames} ${saved.lastNames}`.trim())
+      return
+    }
     setBusy(true)
     setError('')
     try {
-      const body = {
-        firstNames: firstNames.trim(),
-        lastNames: lastNames.trim(),
-        type,
-        ...(dni.trim() ? { dni: dni.trim() } : {}),
-        active,
-      }
       const saved = await saveWorker(worker, body)
       onSaved(saved)
       toast(worker ? 'Colaborador actualizado' : 'Colaborador registrado', `${saved.firstNames} ${saved.lastNames}`.trim())
