@@ -24,6 +24,7 @@ export function useAuth() {
 export function loginError(status: number) {
   if (status === 401) return 'Usuario o contraseña incorrectos, o la cuenta está desactivada.'
   if (status === 429) return 'Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.'
+  if (status === 408) return 'El servidor no respondió a tiempo. Puede estar activándose; vuelve a intentarlo en un minuto.'
   if (status === 0) return 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo otra vez.'
   return 'No se pudo iniciar sesión. Inténtalo otra vez en unos minutos.'
 }

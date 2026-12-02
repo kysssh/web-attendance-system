@@ -49,16 +49,19 @@ interface BackendWorkerResponse {
 
 /** GET /me/attendance del backend nuevo: una jornada propia, horas en formato HH:mm. */
 interface BackendPersonalAttendance {
-  id: string
+  /** Nulo en una inasistencia (status NO_ENTRY), desde el Sprint 2. */
+  id: string | null
   workerId: string
   workerType: WorkerType
   date: string
   formalStartTime: string
   formalEndTime: string
   toleranceMinutes: number
-  entryAt: string
+  entryAt: string | null
   exitAt: string | null
-  status: 'OPEN' | 'CLOSED'
+  status: 'NO_ENTRY' | 'OPEN' | 'CLOSED'
+  absent?: boolean
+  justified?: boolean
   earlyDepartureAuthorized: boolean
   overtimeRequested: boolean
   corrected: boolean
@@ -132,6 +135,7 @@ function mapPersonalAttendance(raw: BackendPersonalAttendance, me: Worker | null
     entryAt: raw.entryAt,
     exitAt: raw.exitAt,
     status: raw.status,
+    absent: raw.absent ?? raw.status === 'NO_ENTRY',
     earlyDepartureAuthorized: raw.earlyDepartureAuthorized,
     overtimeRequested: raw.overtimeRequested,
     corrected: raw.corrected,
@@ -203,12 +207,18 @@ export class ApiError extends Error {
   }
 }
 
+/** Render Free tarda hasta un minuto en despertar; pasado este límite se informa en lugar de esperar sin fin. */
+const TIMEOUT_MS = 90_000
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const write = init.method && init.method !== 'GET'
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   let res: Response
   try {
     res = await fetch(`${BASE}${path}`, {
       ...init,
+      signal: controller.signal,
       headers: {
         Accept: 'application/json',
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
@@ -217,9 +227,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
         ...init.headers,
       },
     })
-  } catch {
+  } catch (e) {
+    clearTimeout(timer)
+    if (e instanceof DOMException && e.name === 'AbortError') {
+      throw new ApiError(408, 'El servidor no respondió a tiempo. Puede estar activándose; inténtalo otra vez en un minuto.')
+    }
     throw new ApiError(0, 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo otra vez.')
   }
+  clearTimeout(timer)
   if (!res.ok) {
     const problem = await res.json().catch(() => null)
     if (res.status === 401 && path !== '/session') onUnauthorized?.()
