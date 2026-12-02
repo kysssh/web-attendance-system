@@ -1,29 +1,20 @@
 # web-attendance-system
 
-Backend del Sistema Web de Control de Asistencia. En el primer avance, Team Dev 1 configuró el horario formal, modeló trabajadores y asistencias en Java y verificó el cálculo de salida anticipada.
+Sistema de control de asistencia. El Sprint 1 incorpora un turno formal compartido, registro de trabajadores, marcación con cierre administrativo y cálculos visibles en React.
 
-## Ejecutar
+## Ejecutar en desarrollo
 
-Requiere Java 21. Desde la raíz del repositorio, ejecuta en PowerShell.
+Usa Java 21, Node compatible con `frontend/package.json`, pnpm y PostgreSQL. Configura `SPRING_DATASOURCE_PASSWORD` en la sesión y levanta PostgreSQL con `docker compose up -d --wait postgres` desde la raíz. En Windows también puedes usar los binarios portables y `backend/scripts/Start-LocalPostgres.ps1`.
 
-```powershell
-Set-Location .\backend
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned -Force
-.\scripts\Enter-DevEnvironment.ps1
-.\mvnw.cmd clean verify
-```
+Define `SPRING_DATASOURCE_URL` como `jdbc:postgresql://127.0.0.1:55432/attendance`, `SPRING_DATASOURCE_USERNAME` como `attendance` y una `ATTENDANCE_ADMIN_PASSWORD` local de al menos 12 caracteres. Arranca el backend con `./mvnw spring-boot:run` desde `backend/`. En PowerShell, activa Java con `.\scripts\Enter-DevEnvironment.ps1` y usa `.\mvnw.cmd spring-boot:run`.
 
-En macOS y Linux, con Java 21 activo, ejecuta `sh ./mvnw clean verify` desde `backend/`. La compilación y la suite habitual funcionan sin PostgreSQL. El arranque con persistencia requiere una instancia configurada.
+En otra terminal, desde `frontend/`, ejecuta `pnpm install --frozen-lockfile` y `pnpm dev`. Abre [la interfaz](http://127.0.0.1:5173) e ingresa como `admin`. Las credenciales de trabajador se generan al registrarlo.
 
-Con las dependencias en caché, ejecuta la demostración desde `backend/`.
+## Verificación
 
-```powershell
-.\mvnw.cmd -o -B -ntp '-Dtest=EarlyDepartureDemoTest' test
-```
+- Ejecuta `./mvnw clean verify` desde `backend/` y `pnpm test` y `pnpm build` desde `frontend/`.
+- Ejecuta `WorkSchedulePersistenceIT` y `AttendanceFlowIT` por separado con `-Dtest=NombreDeLaPrueba`, cada una sobre una base PostgreSQL de pruebas vacía.
+- Con el backend conectado a otra base de pruebas vacía, instala Chromium con `pnpm exec playwright install chromium` o configura `ATTENDANCE_BROWSER` con la ruta a Chrome. Desde `frontend/`, define `ATTENDANCE_ADMIN_PASSWORD` y un identificador de ejecución en `ATTENDANCE_E2E_RUN`. Ejecuta `pnpm test:e2e`. Tras reiniciar Spring Boot y PostgreSQL, comprueba los datos con `pnpm test:e2e --after-restart` y el mismo identificador.
+- Consulta la guía de integración del frontend en la página 11 del [informe técnico del Sprint 1](backend/Documentacion_Sprint_1.pdf). El [contrato OpenAPI](backend/openapi.json) y [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html) detallan las operaciones.
 
-El escenario de prueba muestra **60 minutos perdidos** para una salida a las 16:00 con horario formal de 08:00 a 17:00.
-
-## Documentación
-
-- [Documentación del backend](backend/Documentacion_Backend.pdf) con arquitectura, UML, patrones, SOLID y verificación PostgreSQL.
-- [Avance del Sprint 1](backend/Avance_Sprint_1.pdf) con la demostración, resultados y pendientes.
+`ATTENDANCE_OVERTIME_RECOGNITION` admite `PENDING`, `FULL` y `EXCESS`. Los resultados sujetos a aprobación muestran su estado provisional.

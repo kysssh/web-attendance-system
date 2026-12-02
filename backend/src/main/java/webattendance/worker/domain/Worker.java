@@ -12,6 +12,8 @@ import java.util.UUID;
  */
 public record Worker(UUID id, String name, WorkerType type) {
 
+    public static final int MAX_NAME_LENGTH = 120;
+
     /**
      * Valida los datos necesarios para representar al trabajador.
      *
@@ -24,6 +26,9 @@ public record Worker(UUID id, String name, WorkerType type) {
         Objects.requireNonNull(type, "La categoría laboral es obligatoria.");
         if (name.isBlank()) {
             throw new IllegalArgumentException("El nombre del trabajador debe contener texto.");
+        }
+        if (name.length() > MAX_NAME_LENGTH) {
+            throw new IllegalArgumentException("El nombre del trabajador supera los 120 caracteres.");
         }
     }
 }

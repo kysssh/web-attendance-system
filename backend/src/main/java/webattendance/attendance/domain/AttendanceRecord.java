@@ -51,7 +51,7 @@ public final class AttendanceRecord {
 
     /**
      * Devuelve una nueva asistencia con salida a partir de una abierta. La autorización
-     * y validación del actor corresponden al futuro caso de uso de marcaciones.
+     * y validación del actor se aplican en el acceso al caso de uso de marcaciones.
      *
      * @param departure fecha y hora reales de salida en el mismo contexto local que la entrada
      * @return nueva asistencia con salida, conservando el identificador y la entrada

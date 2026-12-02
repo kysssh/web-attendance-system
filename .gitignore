@@ -4,6 +4,8 @@ target/
 .cache/
 .m2/
 .gradle/
+node_modules/
+dist/
 __pycache__/
 *.class
 *.jar
