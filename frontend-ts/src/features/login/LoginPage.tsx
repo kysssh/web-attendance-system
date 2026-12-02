@@ -32,7 +32,7 @@ export function LoginPage() {
     <main className="grid h-screen overflow-auto bg-canvas md:grid-cols-[minmax(0,46fr)_minmax(0,54fr)] md:overflow-hidden">
       <TodayPanel />
       <section className="flex items-center justify-center px-6 py-10">
-        <div className="w-full max-w-[380px]">
+        <div className="w-full max-w-95">
           <Logo className="mb-8 md:hidden" />
           <h1 className="text-page-title tracking-tight">Iniciar sesión</h1>
           <p className="mt-1 mb-6 text-muted">Usa la cuenta que te entregó el Administrador.</p>
@@ -63,7 +63,7 @@ export function LoginPage() {
                   disabled={busy}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-11 pr-[86px] text-[15px]"
+                  className="h-11 pr-21.5 text-[15px]"
                 />
                 <button
                   type="button"
@@ -124,7 +124,7 @@ function Logo({ className = '', dark = false }: { className?: string; dark?: boo
         <rect x="21.5" y="14" width="4" height="7" rx="1.5" fill="#0f9d7a" />
       </svg>
       <div>
-        <b className={`block text-[15px] leading-[18px] ${dark ? 'text-white' : 'text-ink'}`}>Asistencia</b>
+        <b className={`block text-[15px] leading-4.5 ${dark ? 'text-white' : 'text-ink'}`}>Asistencia</b>
         <small className={`text-help ${dark ? 'text-[#9FB3C9]' : 'text-muted'}`}>Control de asistencia</small>
       </div>
     </div>
@@ -157,12 +157,12 @@ function TodayPanel() {
       <div>
         <p className="font-mono text-[88px] leading-none font-medium tracking-tight text-white tabular-nums">{time}</p>
         <p className="mt-3 text-[17px] first-letter:uppercase">{date}</p>
-        <svg viewBox={`0 0 ${W} 56`} className="mt-10 w-full max-w-[520px] overflow-visible" role="img" aria-label={`${phase}. Horario de referencia de 8:00 a 17:00.`}>
+        <svg viewBox={`0 0 ${W} 56`} className="mt-10 w-full max-w-130 overflow-visible" role="img" aria-label={`${phase}. Horario de referencia de 8:00 a 17:00.`}>
           <rect x={0} y={14} width={W} height={10} rx={5} fill="#ffffff14" />
           <rect x={x(START)} y={14} width={x(END) - x(START)} height={10} rx={5} fill="#ffffff2e" />
           {worked > START && <rect x={x(START)} y={14} width={x(worked) - x(START)} height={10} rx={5} fill="#2F6FB3" />}
           {[START, 12 * 60, END].map((m) => (
-            <text key={m} x={x(m)} y={46} textAnchor="middle" className="fill-[#8FA4BB] font-mono text-[12px]">
+            <text key={m} x={x(m)} y={46} textAnchor="middle" className="fill-[#8FA4BB] font-mono text-xs">
               {`${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`}
             </text>
           ))}

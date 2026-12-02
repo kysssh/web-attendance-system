@@ -66,8 +66,8 @@ export function ColaboradoresPage({ role, roleSwitch }: PageProps) {
       roleSwitch={roleSwitch}
       toolbar={
         <>
-          <Input className="w-full sm:w-[280px]" placeholder="Buscar por nombre, identificador o DNI" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <Select className="w-full sm:w-[170px]" value={type} onChange={(e) => setType(e.target.value as 'ALL' | WorkerType)} aria-label="Tipo">
+          <Input className="w-full sm:w-70" placeholder="Buscar por nombre, identificador o DNI" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Select className="w-full sm:w-42.5" value={type} onChange={(e) => setType(e.target.value as 'ALL' | WorkerType)} aria-label="Tipo">
             <option value="ALL">Todos los tipos</option>
             {Object.entries(WORKER_TYPES).map(([k, t]) => <option key={k} value={k}>{t.name}</option>)}
           </Select>

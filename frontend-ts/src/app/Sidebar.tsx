@@ -31,7 +31,7 @@ interface Props {
   onSignOut: () => void
 }
 
-const SECONDARY = 'min-h-[44px] md:min-h-[34px] rounded-control border border-white/15 bg-white/10 px-2.5 text-label text-white hover:bg-white/15'
+const SECONDARY = 'min-h-11 md:min-h-8.5 rounded-control border border-white/15 bg-white/10 px-2.5 text-label text-white hover:bg-white/15'
 
 export function Sidebar({
   role,
@@ -64,7 +64,7 @@ export function Sidebar({
         />
       )}
       <aside
-        className={`${mobileOpen ? 'fixed inset-y-0 left-0 z-40 flex w-[260px] max-w-[85vw] shadow-pop' : 'hidden'} min-h-0 flex-col gap-0.5 overflow-y-auto bg-sidebar px-3.5 py-5 text-[#DCE6F1] md:static md:flex md:w-auto md:max-w-none md:shadow-none`}
+        className={`${mobileOpen ? 'fixed inset-y-0 left-0 z-40 flex w-65 max-w-[85vw] shadow-pop' : 'hidden'} min-h-0 flex-col gap-0.5 overflow-y-auto bg-sidebar px-3.5 py-5 text-[#DCE6F1] md:static md:flex md:w-auto md:max-w-none md:shadow-none`}
       >
         <div className="flex items-center justify-between gap-2.5 px-2 pt-0.5 pb-5">
           <div className="flex items-center gap-2.5">
@@ -75,7 +75,7 @@ export function Sidebar({
               <rect x="21.5" y="14" width="4" height="7" rx="1.5" fill="#0f9d7a" />
             </svg>
             <div>
-              <b className="block text-[15px] leading-[18px] text-white">Asistencia</b>
+              <b className="block text-[15px] leading-4.5 text-white">Asistencia</b>
               <small className="text-help text-[#9FB3C9]">{info.space}</small>
             </div>
           </div>
@@ -84,7 +84,7 @@ export function Sidebar({
               type="button"
               onClick={onCloseMobile}
               aria-label="Cerrar menú"
-              className="grid size-[44px] place-items-center rounded-control text-[#C9D6E4] hover:bg-white/10 hover:text-white md:hidden"
+              className="grid size-11 place-items-center rounded-control text-[#C9D6E4] hover:bg-white/10 hover:text-white md:hidden"
             >
               ✕
             </button>
@@ -99,14 +99,14 @@ export function Sidebar({
               type="button"
               onClick={closeAndRun(() => onNavigate(n.id))}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-[44px] w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13.5px] md:min-h-[38px] ${active ? 'bg-white font-semibold text-primary-800' : 'font-medium text-[#C9D6E4] hover:bg-white/5 hover:text-white'}`}
+              className={`flex min-h-11 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[13.5px] md:min-h-9.5 ${active ? 'bg-white font-semibold text-primary-800' : 'font-medium text-[#C9D6E4] hover:bg-white/5 hover:text-white'}`}
             >
-              <svg className="size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg className="size-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 {ICONS[n.id]}
               </svg>
               {n.label}
               {n.id === 'justificaciones' && pendingJustifications > 0 && (
-                <span className="ml-auto grid h-5 min-w-[22px] place-items-center rounded-full bg-[#E7B64A] px-1.5 text-[11px] font-bold text-[#3B2A05]" aria-label={`${pendingJustifications} por revisar`}>
+                <span className="ml-auto grid h-5 min-w-5.5 place-items-center rounded-full bg-[#E7B64A] px-1.5 text-[11px] font-bold text-[#3B2A05]" aria-label={`${pendingJustifications} por revisar`}>
                   {pendingJustifications}
                 </span>
               )}
@@ -121,7 +121,7 @@ export function Sidebar({
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-label text-white">{session.username.slice(0, 2).toUpperCase()}</span>
             )}
             <div className="min-w-0">
-              <b className="block truncate text-[13px] leading-[17px] text-white">{me ? `${me.firstNames} ${me.lastNames.split(' ')[0]}` : session.username}</b>
+              <b className="block truncate text-[13px] leading-4.25 text-white">{me ? `${me.firstNames} ${me.lastNames.split(' ')[0]}` : session.username}</b>
               <span className="block truncate text-help text-[#9FB3C9]">
                 {ownAccount ? 'Mi cuenta' : ROLE_LABEL[session.role]} · <span className="font-mono">{session.username}</span>
               </span>
@@ -134,8 +134,8 @@ export function Sidebar({
             <button type="button" onClick={closeAndRun(onBack)} className={SECONDARY}>Volver a Gestión</button>
           )}
           <div className="flex gap-2">
-            <button type="button" onClick={closeAndRun(onChangePassword)} className="min-h-[44px] flex-1 rounded-control text-help text-[#C9D6E4] hover:bg-white/5 hover:text-white md:min-h-[34px]">Contraseña</button>
-            <button type="button" onClick={closeAndRun(onSignOut)} className="min-h-[44px] flex-1 rounded-control text-help font-semibold text-[#F3B8BC] hover:bg-white/5 md:min-h-[34px]">Cerrar sesión</button>
+            <button type="button" onClick={closeAndRun(onChangePassword)} className="min-h-11 flex-1 rounded-control text-help text-[#C9D6E4] hover:bg-white/5 hover:text-white md:min-h-8.5">Contraseña</button>
+            <button type="button" onClick={closeAndRun(onSignOut)} className="min-h-11 flex-1 rounded-control text-help font-semibold text-error-200 hover:bg-white/5 md:min-h-8.5">Cerrar sesión</button>
           </div>
         </div>
       </aside>

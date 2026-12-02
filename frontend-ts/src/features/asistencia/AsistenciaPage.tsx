@@ -81,13 +81,13 @@ export function AsistenciaPage({ role, roleSwitch }: PageProps) {
                 type="button"
                 aria-pressed={filter === key}
                 onClick={() => setFilter(key)}
-                className={`min-h-[44px] rounded-chip px-3 text-label md:min-h-[32px] ${filter === key ? 'bg-primary-700 text-white' : 'text-muted'}`}
+                className={`min-h-11 rounded-chip px-3 text-label md:min-h-8 ${filter === key ? 'bg-primary-700 text-white' : 'text-muted'}`}
               >
                 {label} {n}
               </button>
             ))}
           </div>
-          <Input className="w-full sm:w-[280px]" placeholder="Buscar por nombre o identificador" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Input className="w-full sm:w-70" placeholder="Buscar por nombre o identificador" value={query} onChange={(e) => setQuery(e.target.value)} />
           <span className="ml-auto text-help text-muted">
             {USE_MOCKS ? 'Martes 01/12/2026. Cada colaborador tiene su horario asignado.' : `${rows.length} marcaciones registradas en el servidor.`}
           </span>
@@ -134,7 +134,7 @@ export function AsistenciaPage({ role, roleSwitch }: PageProps) {
                           {r.status === 'CLOSED' && <Button variant="ghost" size="sm" onClick={() => setDialog({ kind: 'corregir', key })}>Corregir</Button>}
                         </td>
                       )}
-                      {!selectedRow && <td className={`${tdWrap} min-w-[150px]`}><RowTags row={r} justification={justification} /></td>}
+                      {!selectedRow && <td className={`${tdWrap} min-w-37.5`}><RowTags row={r} justification={justification} /></td>}
                     </tr>
                   )
                 })}

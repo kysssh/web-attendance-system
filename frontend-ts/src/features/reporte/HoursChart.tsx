@@ -63,14 +63,14 @@ export function HoursChart({ data }: { data: WorkerTotals[] }) {
                 x += w
                 return rect
               })}
-              <text x={x + 8} y={y + 13} className="fill-muted font-mono text-[12px]">{hours(t.worked)} h</text>
+              <text x={x + 8} y={y + 13} className="fill-muted font-mono text-xs">{hours(t.worked)} h</text>
             </g>
           )
         })}
       </svg>
       <div className="flex flex-wrap gap-3.5 pt-1 pb-2 text-help text-muted">
         {SERIES.map((s) => (
-          <span key={s.key} className="inline-flex items-center gap-1.5"><i className={`inline-block h-2 w-3.5 rounded-[2px] ${s.swatch}`} />{s.label}</span>
+          <span key={s.key} className="inline-flex items-center gap-1.5"><i className={`inline-block h-2 w-3.5 rounded-xs ${s.swatch}`} />{s.label}</span>
         ))}
       </div>
       {tip && (

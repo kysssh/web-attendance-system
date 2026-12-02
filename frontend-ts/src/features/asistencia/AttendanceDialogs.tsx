@@ -81,7 +81,7 @@ export function MarkDialog({
       {out && <Alert tone="info">Entrada registrada a las {row.entryAt}. La jornada sigue abierta hasta validar la salida.</Alert>}
       {USE_MOCKS && (
         <Field label={`Hora de ${kind}`} required help="Formato de 24 horas. Se completa con la hora actual.">
-          <Input className="w-full font-mono sm:w-[180px]" defaultValue={out ? '15:30' : '08:12'} />
+          <Input className="w-full font-mono sm:w-45" defaultValue={out ? '15:30' : '08:12'} />
         </Field>
       )}
       {out ? (

@@ -103,14 +103,14 @@ function Shell({ session }: { session: Session }) {
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Abrir menú de navegación"
               aria-expanded={mobileMenuOpen}
-              className="grid size-[44px] shrink-0 place-items-center rounded-control border border-white/15 bg-white/10 text-white hover:bg-white/15"
+              className="grid size-11 shrink-0 place-items-center rounded-control border border-white/15 bg-white/10 text-white hover:bg-white/15"
             >
               <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M4 7h16M4 12h16M4 17h16" />
               </svg>
             </button>
             <div className="min-w-0">
-              <b className="block truncate text-[14px] leading-tight">Asistencia</b>
+              <b className="block truncate text-sm leading-tight">Asistencia</b>
               <small className="block truncate text-help text-[#9FB3C9]">{currentTitle}</small>
             </div>
           </div>
@@ -135,10 +135,10 @@ function Shell({ session }: { session: Session }) {
 function NoProfile({ onSignOut }: { onSignOut: () => void }) {
   return (
     <main className="grid h-screen place-items-center bg-canvas p-6">
-      <div className="max-w-[420px] rounded-card border border-border bg-surface p-7 shadow-card">
+      <div className="max-w-105 rounded-card border border-border bg-surface p-7 shadow-card">
         <h1 className="text-section-title">Tu cuenta no tiene una ficha vinculada</h1>
         <p className="mt-2 text-muted">Pide al Administrador que vincule tu cuenta con tu ficha de colaborador para ver tus horas.</p>
-        <button type="button" onClick={onSignOut} className="mt-5 h-[38px] rounded-control bg-primary-700 px-4 font-semibold text-white">Cerrar sesión</button>
+        <button type="button" onClick={onSignOut} className="mt-5 h-9.5 rounded-control bg-primary-700 px-4 font-semibold text-white">Cerrar sesión</button>
       </div>
     </main>
   )
@@ -147,7 +147,7 @@ function NoProfile({ onSignOut }: { onSignOut: () => void }) {
 function Legend({ swatch, label }: { swatch: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <i className={`inline-block h-2 w-3.5 rounded-[2px] ${swatch}`} />
+      <i className={`inline-block h-2 w-3.5 rounded-xs ${swatch}`} />
       {label}
     </span>
   )

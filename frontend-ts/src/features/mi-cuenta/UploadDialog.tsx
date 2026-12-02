@@ -56,7 +56,7 @@ export function UploadDialog({ personId, initialDate, onClose }: { personId: str
       ))}
       <Field label="Motivo" required><TextArea placeholder="Explica brevemente qué ocurrió" /></Field>
       <Field label="Documento" required>
-        <span className="block cursor-pointer rounded-[10px] border-[1.5px] border-dashed border-primary-200 bg-primary-50 p-[18px] text-center text-label font-normal text-muted">
+        <span className="block cursor-pointer rounded-[10px] border-[1.5px] border-dashed border-primary-200 bg-primary-50 p-4.5 text-center text-label font-normal text-muted">
           <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" onChange={(e) => setFile(e.target.files?.[0]?.name ?? '')} />
           <b className="text-primary-700">{file || 'Selecciona un archivo'}</b>
           {!file && ' o arrástralo aquí'}

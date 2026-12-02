@@ -17,7 +17,7 @@ interface Props {
 export function Page({ crumb, title, lead, headExtra, roleSwitch, toolbar, rail, onCloseRail, children }: Props) {
   return (
     <>
-      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3 px-4 pt-4 pb-3 md:gap-4 md:px-7 md:pt-[22px] md:pb-3.5">
+      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3 px-4 pt-4 pb-3 md:gap-4 md:px-7 md:pt-5.5 md:pb-3.5">
         <div className="min-w-0">
           <p className="text-help text-muted">{crumb}</p>
           <h1 className="text-page-title tracking-tight">{title}</h1>
@@ -29,9 +29,9 @@ export function Page({ crumb, title, lead, headExtra, roleSwitch, toolbar, rail,
         </div>
       </header>
       {toolbar ? <div className="flex min-w-0 flex-wrap items-center gap-2.5 px-4 pb-3.5 md:px-7">{toolbar}</div> : <div />}
-      <div className="flex min-h-0 min-w-0 flex-col gap-4 px-4 pb-[18px] md:px-7 lg:flex-row lg:gap-5">
+      <div className="flex min-h-0 min-w-0 flex-col gap-4 px-4 pb-4.5 md:px-7 lg:flex-row lg:gap-5">
         <PanelGroup>{children}</PanelGroup>
-        {rail && <aside className="hidden min-h-0 w-[300px] shrink-0 overflow-auto lg:block">{rail}</aside>}
+        {rail && <aside className="hidden min-h-0 w-75 shrink-0 overflow-auto lg:block">{rail}</aside>}
       </div>
       {rail && (
         <div
@@ -42,7 +42,7 @@ export function Page({ crumb, title, lead, headExtra, roleSwitch, toolbar, rail,
           onMouseDown={onCloseRail}
         >
           <div
-            className="max-h-[88dvh] w-full max-w-[480px] overflow-auto rounded-t-[16px] bg-canvas p-3 shadow-pop sm:rounded-[16px] sm:p-4"
+            className="max-h-[88dvh] w-full max-w-120 overflow-auto rounded-t-2xl bg-canvas p-3 shadow-pop sm:rounded-2xl sm:p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
             {onCloseRail && (
@@ -50,7 +50,7 @@ export function Page({ crumb, title, lead, headExtra, roleSwitch, toolbar, rail,
                 <button
                   type="button"
                   onClick={onCloseRail}
-                  className="min-h-[44px] rounded-control border border-border bg-surface px-3.5 text-label text-ink"
+                  className="min-h-11 rounded-control border border-border bg-surface px-3.5 text-label text-ink"
                 >
                   Cerrar detalle
                 </button>

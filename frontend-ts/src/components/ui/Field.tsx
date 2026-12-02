@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 
 export const inputClass =
-  'h-[38px] rounded-control border border-border bg-surface px-3 read-only:bg-canvas read-only:text-muted'
+  'h-9.5 rounded-control border border-border bg-surface px-3 read-only:bg-canvas read-only:text-muted'
 
 const width = (c: string) => (/(^|\s)w-/.test(c) ? '' : 'w-full')
 
@@ -26,7 +26,7 @@ export function Select({ className = '', ...rest }: SelectHTMLAttributes<HTMLSel
 }
 
 export function TextArea({ className = '', ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={`min-h-[84px] w-full resize-y rounded-control border border-border bg-surface px-3 py-2.5 ${className}`} {...rest} />
+  return <textarea className={`min-h-21 w-full resize-y rounded-control border border-border bg-surface px-3 py-2.5 ${className}`} {...rest} />
 }
 
 export function Check({ title, help, defaultChecked }: { title: string; help: string; defaultChecked?: boolean }) {

@@ -38,9 +38,9 @@ export function Modal({ open, title, subtitle, onClose, footer, children }: Prop
         aria-modal="true"
         aria-label={title}
         onMouseDown={(e) => e.stopPropagation()}
-        className="flex max-h-[calc(100vh-40px)] w-[560px] max-w-full flex-col rounded-[14px] bg-surface shadow-pop"
+        className="flex max-h-[calc(100vh-40px)] w-140 max-w-full flex-col rounded-[14px] bg-surface shadow-pop"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-[22px] sm:py-[18px]">
+        <header className="flex items-start justify-between gap-3 border-b border-border px-4 py-4 sm:px-5.5 sm:py-4.5">
           <div>
             <h2 className="text-section-title">{title}</h2>
             {subtitle && <p className="text-help text-muted">{subtitle}</p>}
@@ -49,8 +49,8 @@ export function Modal({ open, title, subtitle, onClose, footer, children }: Prop
             ✕
           </IconButton>
         </header>
-        <div className="flex flex-col gap-3.5 overflow-auto px-4 py-4 sm:px-[22px] sm:py-[18px]">{children}</div>
-        <footer className="flex flex-wrap justify-end gap-2.5 border-t border-border px-4 py-3 sm:px-[22px]">{footer}</footer>
+        <div className="flex flex-col gap-3.5 overflow-auto px-4 py-4 sm:px-5.5 sm:py-4.5">{children}</div>
+        <footer className="flex flex-wrap justify-end gap-2.5 border-t border-border px-4 py-3 sm:px-5.5">{footer}</footer>
       </div>
     </div>
   )

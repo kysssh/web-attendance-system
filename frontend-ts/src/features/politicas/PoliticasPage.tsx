@@ -82,7 +82,7 @@ export function PoliticasPage({ roleSwitch }: PageProps) {
       {error && <Alert tone="error">{error}</Alert>}
       {!USE_MOCKS && (
         <Panel id="horario-global" title="Horario formal global (Backend Sprint 1)">
-          <div className="flex flex-col gap-3.5 p-[18px]">
+          <div className="flex flex-col gap-3.5 p-4.5">
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <Field label="Hora de entrada" required>
                 <Input type="time" step="60" className="font-mono" value={startTime} onChange={(e) => setStartTime(e.target.value)} disabled={busy} />
@@ -137,7 +137,7 @@ export function PoliticasPage({ roleSwitch }: PageProps) {
       </Panel>
       <div className="grid shrink-0 grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel id="politicas-generales" title="Refrigerio y justificaciones">
-          <div className="flex flex-col gap-3.5 p-[18px]">
+          <div className="flex flex-col gap-3.5 p-4.5">
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <Field label="Refrigerio" help="Regla fija, una vez por jornada."><Input readOnly className="font-mono" value={`${POLICY.lunchMinutes} min`} /></Field>
               <Field label="Plazo para justificar" required help="En días hábiles desde la incidencia."><Input className="font-mono" defaultValue={POLICY.justificationDeadlineDays} /></Field>

@@ -38,7 +38,7 @@ export function JustificacionesPage({ role, roleSwitch }: PageProps) {
       toolbar={
         <>
           <span className="text-help text-muted">Vista</span>
-          <Select className="w-full sm:w-[230px]" value={view} onChange={(e) => setView(e.target.value as View)} aria-label="Vista">
+          <Select className="w-full sm:w-57.5" value={view} onChange={(e) => setView(e.target.value as View)} aria-label="Vista">
             {VIEWS.map(([k, label]) => <option key={k} value={k}>{label} ({source.filter((j) => inView(j, k)).length})</option>)}
           </Select>
           <span className="ml-auto text-help text-muted">Plazo vigente: {POLICY.justificationDeadlineDays} días hábiles desde la incidencia.</span>
@@ -97,7 +97,7 @@ function JustificationDetail({ j, edit }: { j: Justification; edit: boolean }) {
         <Stat label="Vence" value={<span className="font-mono">{j.dueDate}</span>} />
       </div>
       <div>
-        <h3 className="mb-1 text-[14px] font-semibold">Motivo</h3>
+        <h3 className="mb-1 text-sm font-semibold">Motivo</h3>
         <p>{j.reason}</p>
       </div>
       <DocumentCard fileName={j.fileName} sentAt={j.sentAt} onView={() => toast('Vista previa', 'Maqueta: el documento se abriría en otra pestaña')} />
@@ -105,7 +105,7 @@ function JustificationDetail({ j, edit }: { j: Justification; edit: boolean }) {
       {j.status === 'REJECTED' && <Alert tone="error">Rechazada: {j.resolutionComment}</Alert>}
       {j.status === 'APPROVED' && <Alert tone="success">Aprobada. La incidencia queda justificada; las horas perdidas se conservan en el registro.</Alert>}
       <div>
-        <h3 className="mb-1.5 text-[14px] font-semibold">Historial</h3>
+        <h3 className="mb-1.5 text-sm font-semibold">Historial</h3>
         <History items={j.history} />
       </div>
       {edit && j.status === 'PENDING' && (

@@ -86,7 +86,7 @@ export function MisHorasPage({ personId, roleSwitch }: PageProps) {
       toolbar={
         <>
           <span className="text-help text-muted">Período</span>
-          <Select className="w-full sm:w-[180px]" value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Período">
+          <Select className="w-full sm:w-45" value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Período">
             {Object.keys(PERIODS).map((p) => <option key={p}>{p}</option>)}
           </Select>
           <span className="ml-auto text-help text-muted">
@@ -133,7 +133,7 @@ export function MisHorasPage({ personId, roleSwitch }: PageProps) {
                   <td className={tdNum}>{c && !r.absent ? hours(c.workedSeconds) : '—'}</td>
                   <td className={tdNum}>{c && !r.absent ? hours(c.recognizedOvertimeSeconds) : '—'}</td>
                   <td className={tdNum}>{c ? hours(c.lostSeconds) : '—'}</td>
-                  <td className={`${tdWrap} min-w-[140px]`}>
+                  <td className={`${tdWrap} min-w-35`}>
                     <RowTags row={r} justification={j} /> {j && j.status !== 'APPROVED' && <JustificationBadge status={j.status} />}
                     {needsJust(r) && <Button size="sm" className="ml-1" onClick={() => setUpload(r.date)}>Justificar</Button>}
                   </td>

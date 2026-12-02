@@ -6,7 +6,7 @@ import { WorkerTypeBadge } from './Badge'
 
 export function Avatar({ person, dark = false }: { person: { firstNames: string; lastNames: string }; dark?: boolean }) {
   return (
-    <span className={`grid size-[38px] shrink-0 place-items-center rounded-full text-[13px] font-bold ${dark ? 'bg-[#DCE6F1] text-primary-800' : 'bg-primary-100 text-primary-700'}`}>
+    <span className={`grid size-9.5 shrink-0 place-items-center rounded-full text-[13px] font-bold ${dark ? 'bg-[#DCE6F1] text-primary-800' : 'bg-primary-100 text-primary-700'}`}>
       {initials(person)}
     </span>
   )
@@ -57,10 +57,10 @@ export function Kpi({ label, value, note, color }: { label: string; value: React
   return (
     <div className="rounded-card border border-border bg-surface px-4 py-3.5">
       <small className="block text-[12.5px] font-medium text-muted">
-        {color && <span className={`mr-1.5 inline-block size-2 rounded-[2px] ${color}`} />}
+        {color &&         <span className={`mr-1.5 inline-block size-2 rounded-xs ${color}`} />}
         {label}
       </small>
-      <b className="mt-0.5 block text-[24px] leading-8 font-bold tracking-tight">{value}</b>
+      <b className="mt-0.5 block text-2xl leading-8 font-bold tracking-tight">{value}</b>
       <span className="text-help text-subtle">{note}</span>
     </div>
   )
@@ -71,7 +71,7 @@ export function KpiRow({ children }: { children: ReactNode }) {
 }
 
 export function Card({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-3.5 rounded-card border border-border bg-surface p-[18px] shadow-card">{children}</div>
+  return <div className="flex flex-col gap-3.5 rounded-card border border-border bg-surface p-4.5 shadow-card">{children}</div>
 }
 
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: 'ok' | 'error' | 'warning' | 'unworked' }) {
@@ -82,9 +82,9 @@ export function Stat({ label, value, tone }: { label: string; value: ReactNode; 
     unworked: 'bg-[#F1EDFB] border-[#D7CDF5] [&_b]:text-[#5B43B0]',
   }
   return (
-    <div className={`rounded-control border border-border px-[11px] py-[9px] ${tone ? tones[tone] : ''}`}>
+    <div className={`rounded-control border border-border px-2.75 py-2.25 ${tone ? tones[tone] : ''}`}>
       <small className="block text-help text-muted">{label}</small>
-      <b className="text-[16px] leading-[22px]">{value}</b>
+      <b className="text-base leading-5.5">{value}</b>
     </div>
   )
 }
@@ -92,7 +92,7 @@ export function Stat({ label, value, tone }: { label: string; value: ReactNode; 
 export function EmptyState({ title, text }: { title: string; text: string }) {
   return (
     <div className="flex flex-col items-center gap-1.5 px-6 py-12 text-center text-muted">
-      <h3 className="text-[14px] font-semibold text-ink">{title}</h3>
+      <h3 className="text-sm font-semibold text-ink">{title}</h3>
       <p>{text}</p>
     </div>
   )

@@ -69,15 +69,15 @@ export function ReportePage({ role, roleSwitch }: PageProps) {
             ))}
           </div>
           <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
-            <Input type="date" aria-label="Desde" className="w-full font-mono sm:w-[150px]" value={from} onChange={(e) => { setPreset(''); setRange([e.target.value, to]) }} />
+            <Input type="date" aria-label="Desde" className="w-full font-mono sm:w-37.5" value={from} onChange={(e) => { setPreset(''); setRange([e.target.value, to]) }} />
             <span className="text-muted">a</span>
-            <Input type="date" aria-label="Hasta" className="w-full font-mono sm:w-[150px]" value={to} onChange={(e) => { setPreset(''); setRange([from, e.target.value]) }} />
+            <Input type="date" aria-label="Hasta" className="w-full font-mono sm:w-37.5" value={to} onChange={(e) => { setPreset(''); setRange([from, e.target.value]) }} />
           </div>
-          <Select className="w-full sm:w-[160px]" value={type} onChange={(e) => setType(e.target.value as 'ALL' | WorkerType)} aria-label="Tipo">
+          <Select className="w-full sm:w-40" value={type} onChange={(e) => setType(e.target.value as 'ALL' | WorkerType)} aria-label="Tipo">
             <option value="ALL">Todos los tipos</option>
             {Object.entries(WORKER_TYPES).map(([k, t]) => <option key={k} value={k}>{t.name}</option>)}
           </Select>
-          <Select className="w-full sm:w-[230px]" value={mode} onChange={(e) => setMode(e.target.value as 'resumen' | 'detalle')} aria-label="Vista">
+          <Select className="w-full sm:w-57.5" value={mode} onChange={(e) => setMode(e.target.value as 'resumen' | 'detalle')} aria-label="Vista">
             <option value="resumen">Resumen por colaborador</option>
             <option value="detalle">Detalle por día</option>
           </Select>
@@ -168,7 +168,7 @@ function DetailTable({ data }: { data: WorkerTotals[] }) {
               <td className={tdNum}>{c ? hours(c.normalSeconds) : '—'}</td>
               <td className={tdNum}>{c ? hours(c.recognizedOvertimeSeconds) : '—'}</td>
               <td className={tdNum}>{c ? hours(c.lostSeconds) : '—'}</td>
-              <td className={`${tdWrap} min-w-[150px]`}><RowTags row={r} justification={justificationFor(r.workerId, r.date)} /></td>
+              <td className={`${tdWrap} min-w-37.5`}><RowTags row={r} justification={justificationFor(r.workerId, r.date)} /></td>
             </tr>
           )
         })}

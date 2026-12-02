@@ -52,8 +52,8 @@ export function CuentasPage({ roleSwitch }: PageProps) {
       roleSwitch={roleSwitch}
       toolbar={
         <>
-          <Input className="w-full sm:w-[300px]" placeholder="Buscar usuario o nombre" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar" />
-          <Select className="w-full sm:w-[180px]" value={role} onChange={(e) => setRole(e.target.value as 'ALL' | UserRole)} aria-label="Rol">
+          <Input className="w-full sm:w-75" placeholder="Buscar usuario o nombre" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar" />
+          <Select className="w-full sm:w-45" value={role} onChange={(e) => setRole(e.target.value as 'ALL' | UserRole)} aria-label="Rol">
             <option value="ALL">Todos los roles</option>
             {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Select>
