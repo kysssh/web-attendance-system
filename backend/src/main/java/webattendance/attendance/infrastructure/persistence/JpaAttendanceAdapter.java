@@ -64,9 +64,9 @@ class JpaAttendanceAdapter implements AttendanceRepository {
     }
 
     @Override
-    public List<Attendance> listOn(LocalDate date) {
+    public List<Attendance> listBetween(LocalDate from, LocalDate through) {
         return rows.findByEntryAtGreaterThanEqualAndEntryAtLessThanOrderByEntryAtAscIdAsc(
-                date.atStartOfDay(), date.plusDays(1).atStartOfDay()).stream().map(AttendanceRow::toDomain).toList();
+                from.atStartOfDay(), through.plusDays(1).atStartOfDay()).stream().map(AttendanceRow::toDomain).toList();
     }
 
     @Override

@@ -25,7 +25,7 @@ public interface AttendanceRepository {
 
     Attendance save(Attendance attendance);
 
-    List<Attendance> listOn(LocalDate date);
+    List<Attendance> listBetween(LocalDate from, LocalDate through);
 
     List<Attendance> listForWorker(UUID workerId, LocalDate from, LocalDate through);
 }

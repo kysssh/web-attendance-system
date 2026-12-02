@@ -3,7 +3,7 @@
   "info": {
     "title": "Sistema Web de Control de Asistencia",
     "description": "Autenticación HTTP Basic con cuentas persistentes. Usa HTTPS en despliegues remotos.",
-    "version": "1.0"
+    "version": "2.0"
   },
   "servers": [
     {
@@ -844,6 +844,216 @@
         ]
       }
     },
+    "/api/v1/me/justifications": {
+      "get": {
+        "tags": [
+          "justification-controller"
+        ],
+        "summary": "Consultar las justificaciones de la ficha vinculada",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, WORKER, HUMAN_RESOURCES.",
+        "operationId": "mine",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JustificationResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La cuenta no tiene una ficha vinculada o el recurso personal no existe.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "WORKER",
+          "HUMAN_RESOURCES"
+        ]
+      },
+      "post": {
+        "tags": [
+          "justification-controller"
+        ],
+        "summary": "Presentar una justificación propia",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, WORKER, HUMAN_RESOURCES.",
+        "operationId": "submit",
+        "parameters": [
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/JustificationForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "413": {
+            "description": "El archivo supera el límite de carga",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JustificationResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La cuenta no tiene una ficha vinculada o el recurso personal no existe.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "WORKER",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
     "/api/v1/attendance/check-out": {
       "post": {
         "tags": [
@@ -1010,6 +1220,135 @@
           },
           "409": {
             "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/users/{id}/worker": {
+      "patch": {
+        "tags": [
+          "user-controller"
+        ],
+        "summary": "Vincular una ficha a una cuenta existente",
+        "description": "Envía workerId con el UUID de una ficha libre o null para desvincular una cuenta administrativa o de RRHH.\n\nRoles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "linkWorker",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkerLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La ficha ya está vinculada a otra cuenta.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1262,6 +1601,349 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/me/password": {
+      "patch": {
+        "tags": [
+          "personal-controller"
+        ],
+        "summary": "Cambiar la contraseña de la cuenta autenticada",
+        "description": "Verifica la contraseña actual y aplica la nueva de inmediato aunque la cuenta no tenga ficha.\n\nRoles permitidos en esta operación. ADMINISTRATOR, WORKER, HUMAN_RESOURCES.",
+        "operationId": "changePassword",
+        "parameters": [
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Contraseña actualizada"
+          },
+          "400": {
+            "description": "La contraseña actual es incorrecta o la nueva contraseña es inválida.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "WORKER",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
+    "/api/v1/justifications/{id}/decision": {
+      "patch": {
+        "tags": [
+          "justification-controller"
+        ],
+        "summary": "Aprobar o rechazar una solicitud en revisión",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "decide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JustificationResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/justifications/{id}/admit": {
+      "patch": {
+        "tags": [
+          "justification-controller"
+        ],
+        "summary": "Admitir una solicitud fuera de plazo y pasarla a revisión",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "admit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JustificationResponse"
                 }
               }
             }
@@ -1734,6 +2416,128 @@
         ]
       }
     },
+    "/api/v1/reports": {
+      "get": {
+        "tags": [
+          "range-report-controller"
+        ],
+        "summary": "Consultar el resumen o detalle de asistencia por rango",
+        "description": "Las dos fechas son inclusivas. Máximo 366 días. Las jornadas abiertas no suman duraciones.\n\nRoles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "range",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ADMINISTRATIVE",
+                "TEACHER",
+                "LABORER"
+              ]
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "summary",
+              "enum": [
+                "summary",
+                "detail"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RangeReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
     "/api/v1/reports/daily": {
       "get": {
         "tags": [
@@ -1918,21 +2722,86 @@
         ]
       }
     },
-    "/api/v1/me": {
+    "/api/v1/reports.xlsx": {
       "get": {
         "tags": [
-          "personal-controller"
+          "range-report-controller"
         ],
-        "summary": "Consultar la ficha vinculada a la cuenta autenticada",
-        "description": "Roles permitidos en esta operación. ADMINISTRATOR, WORKER, HUMAN_RESOURCES.",
-        "operationId": "profile",
+        "summary": "Descargar el reporte por rango en Excel",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "rangeExcel",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ADMINISTRATIVE",
+                "TEACHER",
+                "LABORER"
+              ]
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "summary",
+              "enum": [
+                "summary",
+                "detail"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
-            "content": {
-              "application/json": {
+            "headers": {
+              "Content-Disposition": {
+                "description": "Nombre del archivo descargado.",
                 "schema": {
-                  "$ref": "#/components/schemas/WorkerResponse"
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
                 }
               }
             }
@@ -1957,8 +2826,140 @@
               }
             }
           },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
+    "/api/v1/policies": {
+      "get": {
+        "tags": [
+          "policy-controller"
+        ],
+        "summary": "Consultar las reglas laborales vigentes",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "current_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoliciesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "personal-controller"
+        ],
+        "summary": "Consultar la ficha vinculada a la cuenta autenticada",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, WORKER, HUMAN_RESOURCES.",
+        "operationId": "profile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkerResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "La cuenta no tiene una ficha vinculada o el recurso personal no existe.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2072,12 +3073,122 @@
         ]
       }
     },
+    "/api/v1/me/justifiable": {
+      "get": {
+        "tags": [
+          "justification-controller"
+        ],
+        "summary": "Consultar incidencias propias que aún pueden justificarse",
+        "description": "Rango inclusivo de hasta 90 días. Sin parámetros, abarca los últimos 90 días hasta hoy.\n\nRoles permitidos en esta operación. ADMINISTRATOR, WORKER, HUMAN_RESOURCES.",
+        "operationId": "eligible",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EligibleIncident"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La cuenta no tiene una ficha vinculada o el recurso personal no existe.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "WORKER",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
     "/api/v1/me/attendance": {
       "get": {
         "tags": [
           "personal-controller"
         ],
-        "summary": "Consultar solo las asistencias propias en un intervalo inclusivo de hasta 90 días",
+        "summary": "Consultar asistencias e inasistencias propias en un intervalo inclusivo de hasta 90 días",
         "description": "Roles permitidos en esta operación. ADMINISTRATOR, WORKER, HUMAN_RESOURCES.",
         "operationId": "list_2",
         "parameters": [
@@ -2124,6 +3235,16 @@
               }
             }
           },
+          "404": {
+            "description": "La cuenta no tiene una ficha vinculada o el recurso personal no existe.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
             "content": {
@@ -2136,16 +3257,6 @@
           },
           "403": {
             "description": "Acceso denegado o cabecera de escritura ausente.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AttendanceProblem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "La cuenta no tiene una ficha vinculada o el recurso personal no existe.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2224,6 +3335,345 @@
           },
           "404": {
             "description": "La cuenta no tiene una ficha vinculada o el recurso personal no existe.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "WORKER",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
+    "/api/v1/justifications": {
+      "get": {
+        "tags": [
+          "justification-controller"
+        ],
+        "summary": "Consultar justificaciones generales con filtros opcionales",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "searchJustifications",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "LATE",
+                "APPROVED",
+                "REJECTED"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "workerId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JustificationResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
+    "/api/v1/justifications/{id}": {
+      "get": {
+        "tags": [
+          "justification-controller"
+        ],
+        "summary": "Consultar una justificación general o propia",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, WORKER, HUMAN_RESOURCES.",
+        "operationId": "getJustification",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/JustificationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Autenticación bloqueada temporalmente.",
+            "headers": {
+              "Retry-After": {
+                "description": "Segundos de espera antes del siguiente intento.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "WORKER",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
+    "/api/v1/justifications/{id}/document": {
+      "get": {
+        "tags": [
+          "justification-controller"
+        ],
+        "summary": "Descargar el adjunto con los mismos permisos que su justificación",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, WORKER, HUMAN_RESOURCES.",
+        "operationId": "document",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Content-Disposition": {
+                "description": "Nombre del archivo descargado.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2467,174 +3917,47 @@
         ]
       }
     },
-    "/api/v1/users/{id}/worker": {
-      "patch": {
+    "/api/v1/attendance.xlsx": {
+      "get": {
         "tags": [
-          "user-controller"
+          "range-report-controller"
         ],
-        "summary": "Vincular una ficha a una cuenta existente",
-        "description": "Envía workerId con el UUID de una ficha libre o null para desvincular una cuenta administrativa o de RRHH.\n\nRoles permitidos en esta operación. ADMINISTRATOR.",
-        "operationId": "linkWorker",
+        "summary": "Descargar la asistencia diaria en Excel",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "dailyExcel",
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
+            "name": "date",
+            "in": "query",
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Attendance-Request",
-            "in": "header",
-            "description": "Cabecera de protección de escrituras.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "default": "1",
-              "enum": [
-                "1"
-              ]
+              "format": "date"
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WorkerLinkRequest"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "OK",
-            "content": {
-              "application/json": {
+            "headers": {
+              "Content-Disposition": {
+                "description": "Nombre del archivo descargado.",
                 "schema": {
-                  "$ref": "#/components/schemas/UserResponse"
+                  "type": "string"
                 }
               }
-            }
-          },
-          "409": {
-            "description": "La ficha ya está vinculada a otra cuenta.",
+            },
             "content": {
-              "application/problem+json": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
                 "schema": {
-                  "$ref": "#/components/schemas/AttendanceProblem"
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
           },
           "400": {
             "description": "Cuerpo, formato o parámetro inválido.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AttendanceProblem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Recurso solicitado inexistente.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AttendanceProblem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AttendanceProblem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Acceso denegado o cabecera de escritura ausente.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AttendanceProblem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Autenticación bloqueada temporalmente.",
-            "headers": {
-              "Retry-After": {
-                "description": "Segundos de espera antes del siguiente intento.",
-                "schema": {
-                  "type": "integer",
-                  "format": "int32",
-                  "minimum": 1
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AttendanceProblem"
-                }
-              }
-            }
-          }
-        },
-        "x-allowed-roles": [
-          "ADMINISTRATOR"
-        ]
-      }
-    },
-    "/api/v1/me/password": {
-      "patch": {
-        "tags": [
-          "personal-controller"
-        ],
-        "summary": "Cambiar la contraseña de la cuenta autenticada",
-        "description": "Verifica la contraseña actual y aplica la nueva de inmediato aunque la cuenta no tenga ficha.\n\nRoles permitidos en esta operación. ADMINISTRATOR, WORKER, HUMAN_RESOURCES.",
-        "operationId": "changePassword",
-        "parameters": [
-          {
-            "name": "X-Attendance-Request",
-            "in": "header",
-            "description": "Cabecera de protección de escrituras.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "default": "1",
-              "enum": [
-                "1"
-              ]
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OwnPasswordRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Contraseña actualizada"
-          },
-          "400": {
-            "description": "La contraseña actual es incorrecta o la nueva contraseña es inválida.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2686,7 +4009,6 @@
         },
         "x-allowed-roles": [
           "ADMINISTRATOR",
-          "WORKER",
           "HUMAN_RESOURCES"
         ]
       }
@@ -2888,6 +4210,117 @@
           }
         }
       },
+      "JustificationForm": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "LATE_ARRIVAL",
+              "ABSENCE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1
+          },
+          "file": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "date",
+          "file",
+          "kind",
+          "reason"
+        ]
+      },
+      "JustificationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "LATE_ARRIVAL",
+              "ABSENCE"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "documentBytes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "LATE",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "submittedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "admitted": {
+            "type": "boolean"
+          },
+          "admittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "admittedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decisionComment": {
+            "type": "string"
+          }
+        }
+      },
       "CheckOutRequest": {
         "type": "object",
         "properties": {
@@ -2983,7 +4416,13 @@
           },
           "calculations": {
             "$ref": "#/components/schemas/CalculationResponse",
-            "description": "Cálculos de una asistencia cerrada. Nulo mientras esté abierta."
+            "description": "Cálculos de una asistencia cerrada o pérdida de una inasistencia."
+          },
+          "absent": {
+            "type": "boolean"
+          },
+          "justified": {
+            "type": "boolean"
           }
         }
       },
@@ -3091,6 +4530,21 @@
           "workerId"
         ]
       },
+      "WorkerLinkRequest": {
+        "type": "object",
+        "properties": {
+          "workerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "workerId"
+        ]
+      },
       "StatusRequest": {
         "type": "object",
         "properties": {
@@ -3115,6 +4569,49 @@
         },
         "required": [
           "password"
+        ]
+      },
+      "OwnPasswordRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password",
+            "maxLength": 72,
+            "minLength": 0,
+            "writeOnly": true
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "maxLength": 72,
+            "minLength": 12,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "DecisionRequest": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "decision"
         ]
       },
       "CorrectionRequest": {
@@ -3251,7 +4748,202 @@
           },
           "calculations": {
             "$ref": "#/components/schemas/CalculationResponse",
-            "description": "Nulo en jornadas abiertas, sin entrada o con varios intervalos heredados."
+            "description": "Nulo en jornadas abiertas, sin entrada no clasificadas como inasistencia o con varios intervalos heredados."
+          },
+          "absent": {
+            "type": "boolean"
+          },
+          "justified": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Detail": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "workdays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyAttendanceResponse"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Metrics"
+          }
+        }
+      },
+      "Metrics": {
+        "type": "object",
+        "properties": {
+          "closedDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "openDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "absentDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lateCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "justifiedAbsences": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "justifiedLateCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workedSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "normalSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recognizedOvertimeSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unrequestedOvertimeSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lostSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unworkedAuthorizedSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RangeReportResponse": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Summary"
+          },
+          {
+            "$ref": "#/components/schemas/Detail"
+          }
+        ]
+      },
+      "Summary": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "workdays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryRow"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Metrics"
+          }
+        }
+      },
+      "SummaryRow": {
+        "type": "object",
+        "properties": {
+          "workerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstNames": {
+            "type": "string"
+          },
+          "lastNames": {
+            "type": "string"
+          },
+          "legacyName": {
+            "type": "string"
+          },
+          "workerType": {
+            "type": "string",
+            "enum": [
+              "ADMINISTRATIVE",
+              "TEACHER",
+              "LABORER"
+            ]
+          },
+          "closedDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "openDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "absentDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lateCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "justifiedAbsences": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "justifiedLateCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workedSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "normalSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recognizedOvertimeSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unrequestedOvertimeSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lostSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unworkedAuthorizedSeconds": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -3281,6 +4973,53 @@
           }
         }
       },
+      "PoliciesResponse": {
+        "type": "object",
+        "properties": {
+          "lunchMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "justificationDeadlineBusinessDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxDocumentMb": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overtimeThresholdMinutes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
+      "EligibleIncident": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "LATE_ARRIVAL",
+              "ABSENCE"
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "late": {
+            "type": "boolean"
+          }
+        }
+      },
       "AttendanceProblem": {
         "type": "object",
         "properties": {
@@ -3301,44 +5040,6 @@
             "type": "string"
           }
         }
-      },
-      "WorkerLinkRequest": {
-        "type": "object",
-        "properties": {
-          "workerId": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "workerId"
-        ]
-      },
-      "OwnPasswordRequest": {
-        "type": "object",
-        "properties": {
-          "currentPassword": {
-            "type": "string",
-            "format": "password",
-            "maxLength": 72,
-            "minLength": 0,
-            "writeOnly": true
-          },
-          "newPassword": {
-            "type": "string",
-            "format": "password",
-            "maxLength": 72,
-            "minLength": 12,
-            "writeOnly": true
-          }
-        },
-        "required": [
-          "currentPassword",
-          "newPassword"
-        ]
       }
     },
     "securitySchemes": {

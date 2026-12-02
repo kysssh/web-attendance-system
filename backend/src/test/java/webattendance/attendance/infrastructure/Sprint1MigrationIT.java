@@ -48,7 +48,17 @@ class Sprint1MigrationIT {
                 insert into attendance_corrections (id, attendance_id, field, previous_at, new_at, reason,
                     corrected_at, corrected_by) values (?, ?, 'ENTRY', ?, ?, 'Motivo registrado en V6', now(), 'admin')
                 """, correctionId, firstMark, day.atTime(7, 35), day.atTime(7, 31, 12));
+        Flyway.configure().dataSource(url, user, password).target(MigrationVersion.fromVersion("7")).load().migrate();
+        assertEquals(0L, jdbc.queryForObject("select count(*) from users", Long.class));
+        var accountId = UUID.randomUUID();
+        jdbc.update("""
+                insert into users (id, username, password_hash, role, active, worker_id, created_at)
+                values (?, 'cuenta-v7', '$2a$10$' || repeat('x', 53), 'WORKER', true, ?, now())
+                """, accountId, worker);
         Flyway.configure().dataSource(url, user, password).load().migrate();
+        assertEquals(accountId, jdbc.queryForObject("select id from users where worker_id = ?", UUID.class, worker));
+        assertEquals(0L, jdbc.queryForObject("select count(*) from attendance_justifications", Long.class));
+        assertEquals(0L, jdbc.queryForObject("select count(*) from justification_documents", Long.class));
 
         assertEquals(2L, jdbc.queryForObject("select count(*) from workers", Long.class));
         assertEquals("Ana María de la Rosa", jdbc.queryForObject("select legacy_name from workers where id = ?",
@@ -83,6 +93,6 @@ class Sprint1MigrationIT {
                 "select corrected_by from attendance_corrections where id = ?", String.class, correctionId));
         assertNull(jdbc.queryForObject("select corrected_by_user_id from attendance_corrections where id = ?",
                 UUID.class, correctionId));
-        assertEquals(0L, jdbc.queryForObject("select count(*) from users", Long.class));
+        assertEquals(1L, jdbc.queryForObject("select count(*) from users", Long.class));
     }
 }

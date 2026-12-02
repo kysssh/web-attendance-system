@@ -2,14 +2,18 @@ package webattendance.attendance.application;
 
 import static java.util.stream.Collectors.groupingBy;
 import static java.util.stream.Collectors.toMap;
+import static webattendance.justification.domain.Incident.Kind.ABSENCE;
+import static webattendance.justification.domain.Incident.Kind.LATE_ARRIVAL;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -21,17 +25,20 @@ import webattendance.attendance.domain.AttendanceCorrection;
 import webattendance.attendance.domain.AttendanceCorrectionRepository;
 import webattendance.attendance.domain.AttendanceRepository;
 import webattendance.calculation.domain.AttendanceCalculator;
-import webattendance.schedule.application.WorkScheduleService;
-import webattendance.schedule.domain.WorkScheduleVersion;
+import webattendance.justification.domain.Incident;
+import webattendance.justification.domain.JustificationRepository;
+import webattendance.policy.domain.LaborPolicies;
 import webattendance.worker.application.WorkerService;
 import webattendance.worker.domain.Worker;
 
 @Service
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class AttendanceQueryService {
-
     public record View(Attendance attendance, AttendanceCalculator.Totals calculations,
-                       List<AttendanceCorrection> corrections) {}
+                       List<AttendanceCorrection> corrections, boolean late, boolean justified) {}
+    public record DatedRow(LocalDate date, AttendanceDayRow row) {}
+
+    private record Day(UUID workerId, LocalDate date) {}
 
     private static final Comparator<Worker> WORKER_ORDER = Comparator
             .comparing((Worker worker) -> Objects.toString(worker.lastNames(), worker.legacyName()),
@@ -42,16 +49,21 @@ public class AttendanceQueryService {
     private final AttendanceRepository attendances;
     private final AttendanceCorrectionRepository corrections;
     private final WorkerService workers;
-    private final WorkScheduleService schedules;
+    private final AttendanceRoster roster;
     private final AttendanceCalculator calculator;
+    private final JustificationRepository justifications;
+    private final Clock clock;
 
     public AttendanceQueryService(AttendanceRepository attendances, AttendanceCorrectionRepository corrections,
-                                  WorkerService workers, WorkScheduleService schedules, AttendanceCalculator calculator) {
+                                  WorkerService workers, AttendanceRoster roster, AttendanceCalculator calculator,
+                                  JustificationRepository justifications, Clock clock) {
         this.attendances = attendances;
         this.corrections = corrections;
         this.workers = workers;
-        this.schedules = schedules;
+        this.roster = roster;
         this.calculator = calculator;
+        this.justifications = justifications;
+        this.clock = clock;
     }
 
     public View find(UUID id) {
@@ -59,50 +71,79 @@ public class AttendanceQueryService {
     }
 
     public View view(Attendance attendance) {
-        return toView(attendance, corrections.findFor(List.of(attendance.id())));
+        var marks = attendance.marks();
+        var date = marks.entryAt().toLocalDate();
+        return toView(attendance, corrections.findFor(List.of(attendance.id())),
+                justifications.approvedBetween(date, date, marks.workerId()));
     }
 
     public View findForWorker(UUID id, UUID workerId) {
         return view(attendances.findForWorker(id, workerId).orElseThrow(AttendanceNotFoundException::new));
     }
 
-    public List<View> forWorker(UUID workerId, LocalDate from, LocalDate through) {
-        long days = ChronoUnit.DAYS.between(from, through);
-        if (from.getYear() < 1 || through.getYear() > 9999 || days < 0 || days >= 90) {
-            throw new IllegalArgumentException("Indica un intervalo inclusivo válido de hasta 90 días.");
-        }
-        return toViews(attendances.listForWorker(workerId, from, through));
+    public List<DatedRow> forWorker(UUID workerId, LocalDate from, LocalDate through) {
+        return range(from, through, workerId, 90).reversed();
     }
 
     public List<AttendanceDayRow> day(LocalDate date) {
-        var byWorker = toViews(attendances.listOn(date)).stream()
-                .collect(groupingBy(view -> view.attendance().marks().workerId()));
-
-        Map<UUID, Worker> selected = new HashMap<>();
-        workers.listActiveOn(date).forEach(worker -> selected.put(worker.id(), worker));
-        var markedInactiveIds = byWorker.keySet().stream().filter(id -> !selected.containsKey(id)).toList();
-        workers.findAll(markedInactiveIds).forEach(worker -> selected.put(worker.id(), worker));
-
-        var needsSchedule = selected.keySet().stream().filter(id -> !byWorker.containsKey(id)).toList();
-        var assigned = schedules.applicable(needsSchedule, date).stream()
-                .collect(toMap(WorkScheduleVersion::workerId, version -> version));
-
-        return selected.values().stream().sorted(WORKER_ORDER)
-                .map(worker -> new AttendanceDayRow(worker, assigned.get(worker.id()),
-                        byWorker.getOrDefault(worker.id(), List.of())))
-                .toList();
+        return range(date, date, null, 1).stream().map(DatedRow::row).toList();
     }
 
-    private List<View> toViews(List<Attendance> marks) {
+    public List<DatedRow> range(LocalDate from, LocalDate through) {
+        return range(from, through, null, 366);
+    }
+
+    private List<DatedRow> range(LocalDate from, LocalDate through, UUID workerId, int limit) {
+        long days = ChronoUnit.DAYS.between(from, through);
+        if (from.getYear() < 1 || through.getYear() > 9999 || days < 0 || days >= limit) {
+            throw new IllegalArgumentException("Indica un intervalo inclusivo válido de hasta " + limit + " días.");
+        }
+
+        var approvals = justifications.approvedBetween(from, through, workerId);
+        List<Attendance> marks = workerId == null ? attendances.listBetween(from, through) :
+                attendances.listForWorker(workerId, from, through).reversed();
+        var byDay = toViews(marks, approvals).stream().collect(groupingBy(view ->
+                new Day(view.attendance().marks().workerId(), view.attendance().marks().entryAt().toLocalDate())));
+        var planned = roster.list(from, through, workerId).stream()
+                .collect(toMap(item -> new Day(item.workerId(), item.date()), item -> item));
+
+        var daysWithData = new HashSet<>(planned.keySet());
+        daysWithData.addAll(byDay.keySet());
+        var selected = workers.findAll(daysWithData.stream().map(Day::workerId).distinct().toList()).stream()
+                .collect(toMap(Worker::id, worker -> worker));
+        var today = LocalDate.now(clock);
+
+        return daysWithData.stream()
+                .sorted(Comparator.comparing(Day::date).thenComparing(key -> selected.get(key.workerId()), WORKER_ORDER))
+                .map(key -> {
+                    var intervals = byDay.getOrDefault(key, List.of());
+                    var plan = planned.get(key);
+                    var version = plan == null ? null : plan.schedule();
+                    boolean absent = isAbsence(key.date(), today, version != null, intervals.isEmpty());
+                    boolean justified = absent
+                            ? approvals.contains(new Incident(key.workerId(), key.date(), ABSENCE))
+                            : !intervals.isEmpty() && intervals.getFirst().justified();
+                    return new DatedRow(key.date(), new AttendanceDayRow(selected.get(key.workerId()), version,
+                            intervals, absent, justified));
+                }).toList();
+    }
+
+    static boolean isAbsence(LocalDate date, LocalDate today, boolean scheduled, boolean noMarks) {
+        return date.isBefore(today) && LaborPolicies.isWorkday(date) && scheduled && noMarks;
+    }
+
+    private List<View> toViews(List<Attendance> marks, Set<Incident> approvals) {
         var history = corrections.findFor(marks.stream().map(Attendance::id).toList()).stream()
                 .collect(groupingBy(AttendanceCorrection::attendanceId));
-        return marks.stream().map(mark -> toView(mark, history.getOrDefault(mark.id(), List.of()))).toList();
+        return marks.stream().map(mark -> toView(mark, history.getOrDefault(mark.id(), List.of()), approvals)).toList();
     }
 
-    private View toView(Attendance attendance, List<AttendanceCorrection> history) {
-        var totals = attendance.marks().isOpen() ? null :
-                calculator.calculate(attendance.workerType(), attendance.schedule(), attendance.marks(),
-                        attendance.lunchDeduction(), attendance.earlyDepartureAuthorized(), attendance.overtimeRequested());
-        return new View(attendance, totals, List.copyOf(history));
+    private View toView(Attendance attendance, List<AttendanceCorrection> history, Set<Incident> approvals) {
+        var marks = attendance.marks();
+        var totals = marks.isOpen() ? null : calculator.calculate(attendance.workerType(), attendance.schedule(), marks,
+                attendance.lunchDeduction(), attendance.earlyDepartureAuthorized(), attendance.overtimeRequested());
+        boolean late = calculator.late(attendance.schedule(), marks).isPositive();
+        boolean justified = late && approvals.contains(new Incident(marks.workerId(), marks.entryAt().toLocalDate(), LATE_ARRIVAL));
+        return new View(attendance, totals, List.copyOf(history), late, justified);
     }
 }

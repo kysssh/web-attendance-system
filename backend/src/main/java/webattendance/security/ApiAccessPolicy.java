@@ -51,7 +51,19 @@ final class ApiAccessPolicy {
             route(GET, "/me/schedule", AUTHENTICATED),
             route(GET, "/me/attendance", AUTHENTICATED),
             route(GET, "/me/attendance/{id}", AUTHENTICATED),
-            route(PATCH, "/me/password", AUTHENTICATED)
+            route(PATCH, "/me/password", AUTHENTICATED),
+            route(GET, "/policies", GENERAL_READ),
+            route(GET, "/me/justifications", AUTHENTICATED),
+            route(GET, "/me/justifiable", AUTHENTICATED),
+            route(POST, "/me/justifications", AUTHENTICATED),
+            route(GET, "/justifications", GENERAL_READ),
+            route(GET, "/justifications/{id}", AUTHENTICATED),
+            route(GET, "/justifications/{id}/document", AUTHENTICATED),
+            route(PATCH, "/justifications/{id}/decision", ADMIN),
+            route(PATCH, "/justifications/{id}/admit", ADMIN),
+            route(GET, "/reports", GENERAL_READ),
+            route(GET, "/reports.xlsx", GENERAL_READ),
+            route(GET, "/attendance.xlsx", GENERAL_READ)
     );
 
     private ApiAccessPolicy() {}
