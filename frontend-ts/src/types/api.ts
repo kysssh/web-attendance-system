@@ -29,11 +29,92 @@ export interface Calculation {
 }
 
 export interface Correction {
+  id?: string
   field: 'ENTRY' | 'EXIT'
+  previousDate?: string
   previousAt: string
+  newDate?: string
   newAt: string
   reason: string
   correctedAt: string
+  correctedBy?: string
+  correctedByUserId?: string | null
+}
+
+export interface WorkerRequest {
+  firstNames: string
+  lastNames: string
+  type: WorkerType
+  dni?: string
+  active?: boolean
+}
+
+export interface WorkerResponse {
+  id: string
+  firstNames: string
+  lastNames: string
+  type: WorkerType
+  dni?: string
+  active: boolean
+  legacyName?: string
+}
+
+export interface ScheduleRequest {
+  startTime: string
+  endTime: string
+  toleranceMinutes: number
+  effectiveFrom: string
+}
+
+export type ScheduleResponse = WorkerSchedule
+export type CalculationResponse = Calculation
+export type CorrectionResponse = Correction
+
+export interface AttendanceResponse {
+  id: string
+  workerId: string
+  workerType: WorkerType
+  date: string
+  scheduleId?: string
+  formalStartTime: string
+  formalEndTime: string
+  toleranceMinutes: number
+  entryAt: string
+  exitAt: string | null
+  status: AttendanceStatus
+  earlyDepartureAuthorized: boolean
+  overtimeRequested: boolean
+  corrected: boolean
+  corrections: CorrectionResponse[]
+  calculations: CalculationResponse | null
+  absent?: boolean
+  justified?: boolean
+}
+
+export interface DailyAttendanceResponse {
+  date: string
+  workerId: string
+  firstNames?: string
+  lastNames?: string
+  legacyName?: string
+  workerType: WorkerType
+  scheduleId?: string
+  formalStartTime: string
+  formalEndTime: string
+  toleranceMinutes: number
+  attendanceId: string | null
+  attendanceIds?: string[]
+  entryAt: string | null
+  exitAt: string | null
+  status: AttendanceStatus
+  earlyDepartureAuthorized: boolean
+  overtimeRequested: boolean
+  corrected: boolean
+  requiresReview?: boolean
+  calculations: CalculationResponse | null
+  absent?: boolean
+  justified?: boolean
+  corrections?: CorrectionResponse[]
 }
 
 /** Una fila de GET /api/v1/attendance?date= (una por colaborador activo). */
@@ -56,15 +137,19 @@ export interface DailyAttendanceRow {
   corrections: Correction[]
   /** Solo en esta maqueta: inasistencia confirmada (pendiente de definir en el backend). */
   absent?: boolean
+  justified?: boolean
+  requiresReview?: boolean
   calculations: Calculation | null
 }
 
 export interface WorkerSchedule {
+  id?: string
   workerId: string
   startTime: string
   endTime: string
   toleranceMinutes: number
   effectiveFrom: string
+  superseded?: boolean
 }
 
 /** Aún no existe en el backend (cambio 11 de la guía). Se usa con datos de prueba. */

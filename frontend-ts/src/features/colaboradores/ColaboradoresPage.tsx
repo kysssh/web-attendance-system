@@ -9,35 +9,35 @@ import { Alert, Field, Input, Select } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { HideWhenMax, Panel } from '../../components/ui/Panel'
 import { useToast } from '../../components/ui/toast-context'
-import { api, type BackendScheduleResponse } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
 import { TERM, WORKER_TYPES } from '../../lib/domain'
 import { canEdit } from '../../lib/roles'
 import { td, th } from '../../lib/table'
 import { scheduleOf, WORKERS } from '../../mocks/data'
-import type { Worker, WorkerType } from '../../types/api'
+import type { Worker, WorkerRequest, WorkerType } from '../../types/api'
+
+async function saveWorker(worker: Worker | null, body: WorkerRequest): Promise<Worker> {
+  return worker
+    ? api.updateWorker(worker.id, body)
+    : api.createWorker(body)
+}
 
 export function ColaboradoresPage({ role, roleSwitch }: PageProps) {
   const edit = canEdit(role)
   const [workers, setWorkers] = useState<Worker[]>(() => (USE_MOCKS ? WORKERS : []))
-  const [globalSchedule, setGlobalSchedule] = useState<BackendScheduleResponse | null>(null)
   const [loading, setLoading] = useState(!USE_MOCKS)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [type, setType] = useState<'ALL' | WorkerType>('ALL')
   const [editing, setEditing] = useState<Worker | 'new' | null>(null)
-  const [createdCredentials, setCreatedCredentials] = useState<{ worker: Worker; initialPassword: string } | null>(null)
 
   useEffect(() => {
     if (USE_MOCKS) return
     let active = true
-    Promise.all([
-      api.workers(),
-      api.schedule().catch(() => null),
-    ])
-      .then(([list, schedule]) => {
+    api.workers()
+      .then((list) => {
         if (!active) return
         setWorkers(list)
-        setGlobalSchedule(schedule)
       })
       .catch((e) => {
         if (!active) return
@@ -98,13 +98,13 @@ export function ColaboradoresPage({ role, roleSwitch }: PageProps) {
               </thead>
               <tbody>
                 {visible.map((w) => {
-                  const s = USE_MOCKS ? scheduleOf(w.id) : globalSchedule
+                  const s = USE_MOCKS ? scheduleOf(w.id) : null
                   return (
                     <tr key={w.id} className={w.active ? '' : 'text-subtle'}>
                       <td className={td}><PersonCell person={w} /></td>
                       <td className={`${td} font-mono text-table-number`}>{w.dni ?? '—'}</td>
                       <td className={td}><WorkerTypeBadge type={w.type} /></td>
-                      <td className={`${td} font-mono text-table-number`}>{s ? `${s.startTime.slice(0, 5)}–${s.endTime.slice(0, 5)}` : 'Sin configurar'}</td>
+                      <td className={`${td} font-mono text-table-number`}>{s ? `${s.startTime.slice(0, 5)}–${s.endTime.slice(0, 5)}` : 'Configurar por colaborador'}</td>
                       <td className={td}>
                         <Badge className={w.active ? 'border-success-200 bg-success-50 text-success-700' : 'border-border bg-[#F1F3F6] text-[#3D4A5C]'}>{w.active ? 'Activo' : 'Inactivo'}</Badge>
                       </td>
@@ -121,24 +121,11 @@ export function ColaboradoresPage({ role, roleSwitch }: PageProps) {
         <WorkerDialog
           worker={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
-          onCreated={(created) => {
-            setWorkers((list) => [...list, created.worker])
-            setCreatedCredentials(created)
+          onSaved={(saved) => {
+            setWorkers((list) => editing === 'new' ? [...list, saved] : list.map((item) => item.id === saved.id ? saved : item))
+            setEditing(null)
           }}
         />
-      )}
-      {createdCredentials && (
-        <Modal
-          open
-          title="Credenciales iniciales del colaborador"
-          subtitle="La contraseña inicial se muestra una sola vez."
-          onClose={() => setCreatedCredentials(null)}
-          footer={<Button variant="primary" onClick={() => setCreatedCredentials(null)}>Entendido</Button>}
-        >
-          <Alert tone="info">Comparte el identificador y la contraseña inicial con el trabajador para que pueda marcar su entrada.</Alert>
-          <Field label="ID de trabajador"><Input readOnly className="font-mono" value={createdCredentials.worker.id} /></Field>
-          <Field label="Contraseña inicial"><Input readOnly className="font-mono" value={createdCredentials.initialPassword} /></Field>
-        </Modal>
       )}
     </Page>
   )
@@ -147,18 +134,18 @@ export function ColaboradoresPage({ role, roleSwitch }: PageProps) {
 function WorkerDialog({
   worker,
   onClose,
-  onCreated,
+  onSaved,
 }: {
   worker: Worker | null
   onClose: () => void
-  onCreated: (created: { worker: Worker; initialPassword: string }) => void
+  onSaved: (worker: Worker) => void
 }) {
   const toast = useToast()
   const [firstNames, setFirstNames] = useState(worker?.firstNames ?? '')
   const [lastNames, setLastNames] = useState(worker?.lastNames ?? '')
   const [type, setType] = useState<WorkerType | ''>(worker?.type ?? '')
   const [dni, setDni] = useState(worker?.dni ?? '')
-  const [active, setActive] = useState(worker && !worker.active ? 'false' : 'true')
+  const [active, setActive] = useState(worker?.active ?? true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -176,15 +163,31 @@ function WorkerDialog({
       setError('Completa nombres, apellidos y tipo de colaborador.')
       return
     }
+    if (dni.trim() && !/^\d{8}$/.test(dni.trim())) {
+      setError('El DNI debe contener exactamente 8 dígitos.')
+      return
+    }
     setBusy(true)
     setError('')
     try {
-      const created = await api.createWorker({ firstNames, lastNames, type })
-      onClose()
-      onCreated(created)
-      toast('Colaborador registrado', `${created.worker.firstNames} ${created.worker.lastNames}`.trim())
+      const body = {
+        firstNames: firstNames.trim(),
+        lastNames: lastNames.trim(),
+        type,
+        ...(dni.trim() ? { dni: dni.trim() } : {}),
+        active,
+      }
+      const saved = await saveWorker(worker, body)
+      onSaved(saved)
+      toast(worker ? 'Colaborador actualizado' : 'Colaborador registrado', `${saved.firstNames} ${saved.lastNames}`.trim())
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo registrar el colaborador.')
+      if (e instanceof ApiError && e.status === 400) {
+        setError(`Datos inválidos. Revisa nombres, apellidos, tipo y DNI. ${e.message}`)
+      } else if (e instanceof ApiError && e.status === 409) {
+        setError(`Conflicto: ya existe una ficha con esos datos o no se puede aplicar el estado solicitado. ${e.message}`)
+      } else {
+        setError(e instanceof Error ? e.message : 'No se pudo guardar el colaborador.')
+      }
     } finally {
       setBusy(false)
     }
@@ -194,7 +197,7 @@ function WorkerDialog({
     <Modal
       open
       title={worker ? 'Editar colaborador' : 'Registrar colaborador'}
-      subtitle={worker ? 'Los cambios se ven al consultar la ficha.' : 'Se crea también su cuenta personal para consultar sus horas.'}
+      subtitle={worker ? 'Actualiza los datos, el tipo o el estado de la ficha.' : 'Registra la ficha con los datos del colaborador.'}
       onClose={onClose}
       footer={
         <>
@@ -219,7 +222,7 @@ function WorkerDialog({
         <Field label="DNI"><Input className="font-mono" value={dni} onChange={(e) => setDni(e.target.value)} placeholder="8 dígitos" disabled={busy} /></Field>
       </div>
       <Field label="Estado">
-        <Select value={active} onChange={(e) => setActive(e.target.value)} disabled={busy}>
+        <Select value={String(active)} onChange={(e) => setActive(e.target.value === 'true')} disabled={busy}>
           <option value="true">Activo</option>
           <option value="false">Inactivo</option>
         </Select>
