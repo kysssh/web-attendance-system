@@ -67,7 +67,7 @@ export function Kpi({ label, value, note, color }: { label: string; value: React
 }
 
 export function KpiRow({ children }: { children: ReactNode }) {
-  return <div className="grid shrink-0 grid-cols-2 gap-3.5 xl:grid-cols-4">{children}</div>
+  return <div className="grid shrink-0 grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">{children}</div>
 }
 
 export function Card({ children }: { children: ReactNode }) {
