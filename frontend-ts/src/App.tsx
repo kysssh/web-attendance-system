@@ -1,17 +1,25 @@
 import { useState } from 'react'
+import { AuthProvider } from './auth/AuthProvider'
+import { useAuth } from './auth/auth-context'
 import { Sidebar } from './app/Sidebar'
 import type { PageProps } from './app/types'
 import { CintaPatterns } from './components/ui/CintaJornada'
 import { ToastProvider } from './components/ui/Toast'
 import { AsistenciaPage } from './features/asistencia/AsistenciaPage'
 import { ColaboradoresPage } from './features/colaboradores/ColaboradoresPage'
+import { ChangePasswordDialog } from './features/cuentas/ChangePasswordDialog'
+import { CuentasPage } from './features/cuentas/CuentasPage'
 import { JustificacionesPage } from './features/justificaciones/JustificacionesPage'
+import { LoginPage } from './features/login/LoginPage'
 import { MisHorasPage } from './features/mi-cuenta/MisHorasPage'
 import { MisJustificacionesPage } from './features/mi-cuenta/MisJustificacionesPage'
 import { PoliticasPage } from './features/politicas/PoliticasPage'
 import { ReportePage } from './features/reporte/ReportePage'
-import { ROLES, type Role, type ViewId } from './lib/roles'
-import { JUSTIFICATIONS, workerById } from './mocks/data'
+import { roleOf, ROLES, type Role, type ViewId } from './lib/roles'
+import { JUSTIFICATIONS, WORKERS } from './mocks/data'
+import type { Session } from './types/api'
+
+const workerById = (id: string) => WORKERS.find((w) => w.id === id)
 
 const VIEWS: Record<ViewId, (p: PageProps) => React.JSX.Element> = {
   asistencia: AsistenciaPage,
@@ -21,73 +29,90 @@ const VIEWS: Record<ViewId, (p: PageProps) => React.JSX.Element> = {
   reporte: ReportePage,
   'mis-horas': MisHorasPage,
   'mis-justificaciones': MisJustificacionesPage,
+  cuentas: CuentasPage,
 }
 
-/**
- * Mientras no exista el inicio de sesión, el selector "Ver como" simula el perfil.
- * Con la API real, el rol sale de GET /api/v1/session.
- */
 export default function App() {
-  const [role, setRole] = useState<Role>('admin')
-  const [ownOf, setOwnOf] = useState<Role | null>(null)
-  const [view, setView] = useState<ViewId>('asistencia')
+  return (
+    <AuthProvider>
+      <ToastProvider>
+        <CintaPatterns />
+        <Gate />
+      </ToastProvider>
+    </AuthProvider>
+  )
+}
 
-  const switchRole = (r: Role) => {
-    setRole(r)
-    setOwnOf(null)
-    setView(ROLES[r].nav[0].id)
-  }
-  const personId = ROLES[ownOf ?? role].personId
+/** Sin sesión, la pantalla de login; con sesión, la app según el rol y la ficha que devuelve /session. */
+function Gate() {
+  const { session } = useAuth()
+  return session ? <Shell key={session.id} session={session} /> : <LoginPage />
+}
+
+function Shell({ session }: { session: Session }) {
+  const { signOut } = useAuth()
+  const home = roleOf(session.role)
+  const [ownAccount, setOwnAccount] = useState(false)
+  const [view, setView] = useState<ViewId>(ROLES[home].nav[0].id)
+  const [changing, setChanging] = useState(false)
+  const role: Role = ownAccount ? 'colab' : home
+  const personId = session.workerId ?? ''
+  const me = session.workerId ? workerById(session.workerId) ?? null : null
   const pending = JUSTIFICATIONS.filter((j) => j.status === 'PENDING' || j.status === 'LATE').length
 
-  const roleSwitch = (
-    <label className="flex items-center gap-2 text-label font-normal text-muted">
-      Ver como
-      <select
-        value={role}
-        onChange={(e) => switchRole(e.target.value as Role)}
-        className="h-9 rounded-control border border-border bg-surface px-2.5 font-semibold text-primary-800"
-      >
-        <option value="admin">Administrador</option>
-        <option value="rrhh">RR.HH.</option>
-        <option value="colab">Colaborador (Mi cuenta)</option>
-      </select>
-    </label>
-  )
+  // Un colaborador sin ficha no tiene nada que ver: el backend no debería permitirlo (WORKER exige ficha).
+  if (home === 'colab' && !me) {
+    return <NoProfile onSignOut={() => signOut()} />
+  }
 
   const View = VIEWS[view]
   return (
-    <ToastProvider>
-      <CintaPatterns />
-      <div className="grid h-screen grid-cols-[240px_minmax(0,1fr)] overflow-hidden">
-        <Sidebar
-          role={role}
-          view={view}
-          me={workerById(personId)}
-          ownAccount={!!ownOf}
-          pendingJustifications={pending}
-          onNavigate={setView}
-          onMyAccount={() => {
-            setOwnOf(role)
-            setRole('colab')
-            setView('mis-horas')
-          }}
-          onBack={() => switchRole(ownOf ?? 'admin')}
-        />
-        <div className="grid min-h-0 min-w-0 grid-rows-[auto_auto_minmax(0,1fr)_34px]">
-          <View key={`${role}-${view}-${personId}`} role={role} personId={personId} roleSwitch={roleSwitch} />
-          <footer className="flex items-center gap-[18px] overflow-hidden border-t border-border bg-surface px-7 text-help whitespace-nowrap text-muted">
-            <Legend swatch="bg-primary-100" label="Horario" />
-            <Legend swatch="bg-series-normal" label="Trabajado" />
-            <Legend swatch="bg-series-extra" label="HE solicitada" />
-            <Legend swatch="bg-series-extra-no" label="HE no solicitada" />
-            <Legend swatch="bg-[repeating-linear-gradient(45deg,#d94f4f_0_2px,#fff_2px_4px)]" label="Perdido" />
-            <Legend swatch="bg-[repeating-linear-gradient(45deg,#8467d8_0_2px,#fff_2px_4px)]" label="No laborado autorizado" />
-            <span className="ml-auto font-semibold text-warning-800">Datos de prueba: aún no conectado al backend</span>
-          </footer>
-        </div>
+    <div className="grid h-screen grid-cols-[240px_minmax(0,1fr)] overflow-hidden">
+      <Sidebar
+        role={role}
+        view={view}
+        session={session}
+        me={me}
+        ownAccount={ownAccount}
+        pendingJustifications={pending}
+        onNavigate={setView}
+        onMyAccount={() => {
+          setOwnAccount(true)
+          setView('mis-horas')
+        }}
+        onBack={() => {
+          setOwnAccount(false)
+          setView(ROLES[home].nav[0].id)
+        }}
+        onChangePassword={() => setChanging(true)}
+        onSignOut={() => signOut()}
+      />
+      <div className="grid min-h-0 min-w-0 grid-rows-[auto_auto_minmax(0,1fr)_34px]">
+        <View key={`${role}-${view}`} role={role} personId={personId} />
+        <footer className="flex items-center gap-[18px] overflow-hidden border-t border-border bg-surface px-7 text-help whitespace-nowrap text-muted">
+          <Legend swatch="bg-primary-100" label="Horario" />
+          <Legend swatch="bg-series-normal" label="Trabajado" />
+          <Legend swatch="bg-series-extra" label="HE solicitada" />
+          <Legend swatch="bg-series-extra-no" label="HE no solicitada" />
+          <Legend swatch="bg-[repeating-linear-gradient(45deg,#d94f4f_0_2px,#fff_2px_4px)]" label="Perdido" />
+          <Legend swatch="bg-[repeating-linear-gradient(45deg,#8467d8_0_2px,#fff_2px_4px)]" label="No laborado autorizado" />
+          <span className="ml-auto font-semibold text-warning-800">Datos de prueba</span>
+        </footer>
       </div>
-    </ToastProvider>
+      {changing && <ChangePasswordDialog onClose={() => setChanging(false)} />}
+    </div>
+  )
+}
+
+function NoProfile({ onSignOut }: { onSignOut: () => void }) {
+  return (
+    <main className="grid h-screen place-items-center bg-canvas p-6">
+      <div className="max-w-[420px] rounded-card border border-border bg-surface p-7 shadow-card">
+        <h1 className="text-section-title">Tu cuenta no tiene una ficha vinculada</h1>
+        <p className="mt-2 text-muted">Pide al Administrador que vincule tu cuenta con tu ficha de colaborador para ver tus horas.</p>
+        <button type="button" onClick={onSignOut} className="mt-5 h-[38px] rounded-control bg-primary-700 px-4 font-semibold text-white">Cerrar sesión</button>
+      </div>
+    </main>
   )
 }
 

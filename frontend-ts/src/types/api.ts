@@ -85,8 +85,20 @@ export interface Justification {
   history: string[]
 }
 
+/** Respuesta de GET /api/v1/session. `workerId` es la ficha vinculada; si existe, la cuenta tiene "Mi cuenta". */
 export interface Session {
+  id: string
   username: string
   role: UserRole
   workerId: string | null
+}
+
+/** Respuesta de GET /api/v1/users (solo Administrador). */
+export interface UserAccount {
+  id: string
+  username: string
+  role: UserRole
+  active: boolean
+  workerId: string | null
+  createdAt: string
 }

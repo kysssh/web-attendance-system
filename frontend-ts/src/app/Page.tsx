@@ -6,7 +6,7 @@ interface Props {
   title: string
   lead: string
   headExtra?: ReactNode
-  roleSwitch: ReactNode
+  roleSwitch?: ReactNode
   toolbar?: ReactNode
   rail?: ReactNode
   children: ReactNode

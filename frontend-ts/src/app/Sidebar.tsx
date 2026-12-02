@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Avatar } from '../components/ui/Display'
-import { ROLES, type Role, type ViewId } from '../lib/roles'
-import type { Worker } from '../types/api'
+import { ROLE_LABEL, ROLES, type Role, type ViewId } from '../lib/roles'
+import type { Session, Worker } from '../types/api'
 
 const ICONS: Record<ViewId, ReactNode> = {
   asistencia: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
@@ -11,20 +11,27 @@ const ICONS: Record<ViewId, ReactNode> = {
   reporte: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   'mis-horas': <><circle cx="12" cy="12" r="9" /><path d="M12 7v5h4" /></>,
   'mis-justificaciones': <><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></>,
+  cuentas: <><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2" /></>,
 }
 
 interface Props {
   role: Role
   view: ViewId
-  me: Worker
+  session: Session
+  /** Ficha vinculada a la cuenta; null si la cuenta solo gestiona. */
+  me: Worker | null
   ownAccount: boolean
   pendingJustifications: number
   onNavigate: (v: ViewId) => void
   onMyAccount: () => void
   onBack: () => void
+  onChangePassword: () => void
+  onSignOut: () => void
 }
 
-export function Sidebar({ role, view, me, ownAccount, pendingJustifications, onNavigate, onMyAccount, onBack }: Props) {
+const SECONDARY = 'h-[30px] rounded-control border border-white/15 bg-white/10 text-label text-white hover:bg-white/15'
+
+export function Sidebar({ role, view, session, me, ownAccount, pendingJustifications, onNavigate, onMyAccount, onBack, onChangePassword, onSignOut }: Props) {
   const info = ROLES[role]
   return (
     <aside className="flex min-h-0 flex-col gap-0.5 bg-sidebar px-3.5 py-5 text-[#DCE6F1]">
@@ -65,25 +72,28 @@ export function Sidebar({ role, view, me, ownAccount, pendingJustifications, onN
       })}
       <div className="mt-auto flex flex-col gap-2.5 border-t border-white/10 px-1.5 pt-3.5">
         <div className="flex items-center gap-2.5">
-          <Avatar person={me} dark />
-          <div>
-            <b className="block text-[13px] leading-[17px] text-white">
-              {me.firstNames} {me.lastNames.split(' ')[0]}
-            </b>
-            <span className="text-help text-[#9FB3C9]">{ownAccount ? 'Mi cuenta' : info.label}</span>
+          {me ? (
+            <Avatar person={me} dark />
+          ) : (
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-label text-white">{session.username.slice(0, 2).toUpperCase()}</span>
+          )}
+          <div className="min-w-0">
+            <b className="block truncate text-[13px] leading-[17px] text-white">{me ? `${me.firstNames} ${me.lastNames.split(' ')[0]}` : session.username}</b>
+            <span className="block truncate text-help text-[#9FB3C9]">
+              {ownAccount ? 'Mi cuenta' : ROLE_LABEL[session.role]} · <span className="font-mono">{session.username}</span>
+            </span>
           </div>
         </div>
-        {role !== 'colab' ? (
-          <button type="button" onClick={onMyAccount} className="h-[30px] rounded-control border border-white/15 bg-white/10 text-label text-white hover:bg-white/15">
-            Ir a Mi cuenta
-          </button>
-        ) : ownAccount ? (
-          <button type="button" onClick={onBack} className="h-[30px] rounded-control border border-white/15 bg-white/10 text-label text-white hover:bg-white/15">
-            Volver a Gestión
-          </button>
-        ) : (
-          <p className="text-help text-[#9FB3C9]">Tu cuenta personal: consulta tus horas y envía justificaciones.</p>
+        {role !== 'colab' && me && (
+          <button type="button" onClick={onMyAccount} className={SECONDARY}>Ir a Mi cuenta</button>
         )}
+        {ownAccount && (
+          <button type="button" onClick={onBack} className={SECONDARY}>Volver a Gestión</button>
+        )}
+        <div className="flex gap-2">
+          <button type="button" onClick={onChangePassword} className="h-[30px] flex-1 rounded-control text-help text-[#C9D6E4] hover:bg-white/5 hover:text-white">Contraseña</button>
+          <button type="button" onClick={onSignOut} className="h-[30px] flex-1 rounded-control text-help font-semibold text-[#F3B8BC] hover:bg-white/5">Cerrar sesión</button>
+        </div>
       </div>
     </aside>
   )
