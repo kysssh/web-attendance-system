@@ -3,23 +3,15 @@ package webattendance.schedule.domain;
 import java.time.LocalTime;
 import java.util.Objects;
 
-/**
- * Horario formal de un turno del mismo día, con precisión de minutos.
- * El soporte para turnos que cruzan la medianoche requiere una regla funcional adicional.
- *
- * @param startTime hora formal de entrada
- * @param endTime hora formal de salida
- */
-public record WorkSchedule(LocalTime startTime, LocalTime endTime) {
+/** Intervalo formal del mismo día y tolerancia de entrada en minutos. */
+public record WorkSchedule(LocalTime startTime, LocalTime endTime, int toleranceMinutes) {
 
-    /**
-     * Construye un intervalo formal con la entrada anterior a la salida.
-     *
-     * @param startTime hora formal de entrada
-     * @param endTime hora formal de salida
-     * @throws NullPointerException si falta alguna hora
-     * @throws IllegalArgumentException si hay segundos, fracciones o un intervalo fuera del alcance actual
-     */
+    public static final int MAX_TOLERANCE_MINUTES = 1439;
+
+    public WorkSchedule(LocalTime startTime, LocalTime endTime) {
+        this(startTime, endTime, 0);
+    }
+
     public WorkSchedule {
         Objects.requireNonNull(startTime, "La hora de entrada es obligatoria.");
         Objects.requireNonNull(endTime, "La hora de salida es obligatoria.");
@@ -29,6 +21,9 @@ public record WorkSchedule(LocalTime startTime, LocalTime endTime) {
         }
         if (!endTime.isAfter(startTime)) {
             throw new IllegalArgumentException("El turno del mismo día requiere una salida posterior a la entrada.");
+        }
+        if (toleranceMinutes < 0 || toleranceMinutes > MAX_TOLERANCE_MINUTES) {
+            throw new IllegalArgumentException("La tolerancia debe estar entre 0 y 1439 minutos.");
         }
     }
 }

@@ -21,7 +21,7 @@ class EarlyDepartureDemoTest {
     @Test
     void demonstratesSixtyLostMinutesWithTheRealDomainModel() {
         LocalDate exampleDate = LocalDate.of(2026, 4, 15);
-        Worker worker = new Worker(new UUID(0L, 1L), "Ana Ejemplo", WorkerType.ADMINISTRATIVE);
+        Worker worker = new Worker(new UUID(0L, 1L), "Ana", "Ejemplo", WorkerType.ADMINISTRATIVE, null, true, null);
         WorkSchedule schedule = new WorkSchedule(LocalTime.of(8, 0), LocalTime.of(17, 0));
         AttendanceRecord attendance = new AttendanceRecord(worker.id(), exampleDate.atTime(schedule.startTime()))
                 .withExit(exampleDate.atTime(16, 0));
@@ -34,11 +34,11 @@ class EarlyDepartureDemoTest {
         assertEquals(Duration.ofMinutes(60), lostTime);
         System.out.printf("""
                 DATOS DE PRUEBA
-                Trabajadora %s (%s)
+                Laboradora %s %s (%s)
                 Horario formal %s a %s
                 Salida real %s
                 Tiempo perdido %d minutos
-                """, worker.name(), worker.type(), schedule.startTime(), schedule.endTime(),
+                """, worker.firstNames(), worker.lastNames(), worker.type(), schedule.startTime(), schedule.endTime(),
                 actualExit.toLocalTime(), lostTime.toMinutes());
     }
 }

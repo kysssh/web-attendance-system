@@ -30,11 +30,17 @@ class AttendanceRow {
     @Column(name = "worker_type", nullable = false, length = 20)
     private WorkerType workerType;
 
+    @Column(name = "schedule_id")
+    private UUID scheduleId;
+
     @Column(name = "formal_start_time", nullable = false)
     private LocalTime formalStartTime;
 
     @Column(name = "formal_end_time", nullable = false)
     private LocalTime formalEndTime;
+
+    @Column(name = "tolerance_minutes", nullable = false)
+    private int toleranceMinutes;
 
     @Column(name = "entry_at", nullable = false)
     private LocalDateTime entryAt;
@@ -45,17 +51,27 @@ class AttendanceRow {
     @Column(name = "lunch_deduction_seconds")
     private Long lunchDeductionSeconds;
 
+    @Column(name = "early_departure_authorized", nullable = false)
+    private boolean earlyDepartureAuthorized;
+
+    @Column(name = "overtime_requested", nullable = false)
+    private boolean overtimeRequested;
+
     protected AttendanceRow() {}
 
     AttendanceRow(Attendance attendance) {
         id = attendance.id();
         workerId = attendance.marks().workerId();
         workerType = attendance.workerType();
+        scheduleId = attendance.scheduleId();
         formalStartTime = attendance.schedule().startTime();
         formalEndTime = attendance.schedule().endTime();
+        toleranceMinutes = attendance.schedule().toleranceMinutes();
         entryAt = attendance.marks().entryAt();
         exitAt = attendance.marks().exitAt().orElse(null);
         lunchDeductionSeconds = attendance.lunchDeduction() == null ? null : attendance.lunchDeduction().getSeconds();
+        earlyDepartureAuthorized = attendance.earlyDepartureAuthorized();
+        overtimeRequested = attendance.overtimeRequested();
     }
 
     Attendance toDomain() {
@@ -64,6 +80,7 @@ class AttendanceRow {
             marks = marks.withExit(exitAt);
         }
         Duration deduction = lunchDeductionSeconds == null ? null : Duration.ofSeconds(lunchDeductionSeconds);
-        return new Attendance(id, workerType, new WorkSchedule(formalStartTime, formalEndTime), marks, deduction);
+        return new Attendance(id, workerType, new WorkSchedule(formalStartTime, formalEndTime, toleranceMinutes),
+                scheduleId, marks, deduction, earlyDepartureAuthorized, overtimeRequested);
     }
 }

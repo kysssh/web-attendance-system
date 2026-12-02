@@ -85,6 +85,8 @@ interface BackendCalculationsResponse {
 interface BackendAttendanceResponse {
   id: string
   workerId: string
+  firstNames?: string
+  lastNames?: string
   workerType: WorkerType
   formalStartTime: string
   formalEndTime: string
@@ -93,9 +95,9 @@ interface BackendAttendanceResponse {
   calculations: BackendCalculationsResponse | null
 }
 
-function splitFullName(fullName: string): { firstNames: string; lastNames: string } {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean)
-  if (parts.length <= 1) return { firstNames: parts[0] ?? fullName, lastNames: '' }
+function splitFullName(fullName?: string): { firstNames: string; lastNames: string } {
+  const parts = (fullName ?? '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length <= 1) return { firstNames: parts[0] ?? '', lastNames: '' }
   const splitAt = Math.ceil(parts.length / 2)
   return {
     firstNames: parts.slice(0, splitAt).join(' '),
@@ -155,12 +157,14 @@ function mapCalculations(raw: BackendCalculationsResponse | null): Calculation |
 }
 
 export function mapAttendanceRow(raw: BackendAttendanceResponse, worker?: Worker): DailyAttendanceRow {
-  const name = worker ? { firstNames: worker.firstNames, lastNames: worker.lastNames } : splitFullName(raw.workerId)
+  const fallbackName = worker
+    ? { firstNames: worker.firstNames, lastNames: worker.lastNames }
+    : splitFullName(raw.workerId)
   return {
     date: raw.entryAt.slice(0, 10),
     workerId: raw.workerId,
-    firstNames: name.firstNames,
-    lastNames: name.lastNames,
+    firstNames: raw.firstNames ?? fallbackName.firstNames,
+    lastNames: raw.lastNames ?? fallbackName.lastNames,
     workerType: raw.workerType,
     formalStartTime: raw.formalStartTime.slice(0, 5),
     formalEndTime: raw.formalEndTime.slice(0, 5),

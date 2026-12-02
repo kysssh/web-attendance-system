@@ -1,9 +1,12 @@
 package webattendance.schedule.infrastructure.persistence;
 
-import java.time.LocalTime;
-import java.util.Optional;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import org.junit.jupiter.api.BeforeEach;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -12,59 +15,66 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
-
-import webattendance.schedule.application.WorkScheduleAlreadyExistsException;
-import webattendance.schedule.application.WorkScheduleNotFoundException;
 import webattendance.schedule.application.WorkScheduleService;
 import webattendance.schedule.domain.WorkSchedule;
+import webattendance.worker.application.WorkerService;
+import webattendance.worker.domain.WorkerType;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
-/** Verificación optativa de Flyway, JPA y las restricciones sobre una base de pruebas PostgreSQL. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @Transactional
 class WorkSchedulePersistenceIT {
-
-    private final WorkScheduleService schedules;
-    private final JdbcTemplate jdbc;
+    @Autowired
+    private WorkScheduleService schedules;
 
     @Autowired
-    WorkSchedulePersistenceIT(WorkScheduleService schedules, JdbcTemplate jdbc) {
-        this.schedules = schedules;
-        this.jdbc = jdbc;
-    }
+    private WorkerService workers;
 
-    @BeforeEach
-    void startsWithoutBusinessData() {
-        assertEquals(0L, jdbc.queryForObject("SELECT COUNT(*) FROM work_schedule", Long.class),
-                "Usa una base de pruebas sin horarios configurados.");
-    }
+    @Autowired
+    private Clock clock;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Test
-    void loadsTheMigrationAndPersistsTheOnlyCurrentSchedule() {
-        WorkSchedule original = new WorkSchedule(LocalTime.of(8, 0), LocalTime.of(17, 0));
-        WorkSchedule replacement = new WorkSchedule(LocalTime.of(9, 0), LocalTime.of(18, 0));
+    void preservesVersionsAndSelectsOnlyTheLatestApplicableAssignment() {
+        var worker = workers.register("Ana", "Ejemplo", WorkerType.ADMINISTRATIVE, null, true);
+        var other = workers.register("Juan", "Ejemplo", WorkerType.ADMINISTRATIVE, null, true);
+        var today = LocalDate.now(clock);
+        var first = new WorkSchedule(LocalTime.of(8, 0), LocalTime.of(17, 0), 5);
+        var second = new WorkSchedule(LocalTime.of(9, 0), LocalTime.of(18, 0), 10);
+        var original = schedules.assign(worker.id(), first, today);
+        var future = schedules.assign(worker.id(), second, today.plusDays(1));
+        schedules.assign(other.id(), first, today);
+        var replacement = schedules.assign(worker.id(), second, today);
+        var history = schedules.history(worker.id());
 
-        assertEquals(1L, jdbc.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '1' AND success", Long.class));
-        assertEquals(Optional.empty(), schedules.findCurrent());
-        assertThrows(WorkScheduleNotFoundException.class, () -> schedules.update(replacement));
-        assertEquals(original, schedules.create(original));
-        assertEquals(Optional.of(original), schedules.findCurrent());
-        assertThrows(WorkScheduleAlreadyExistsException.class, () -> schedules.create(replacement));
-        assertEquals(Optional.of(original), schedules.findCurrent());
-        assertEquals(replacement, schedules.update(replacement));
-        assertEquals(Optional.of(replacement), schedules.findCurrent());
-        assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM work_schedule", Long.class));
+        assertEquals(replacement, schedules.current(worker.id()));
+        assertEquals(future, schedules.applicable(worker.id(), today.plusDays(1)).orElseThrow());
+        assertEquals(first, schedules.current(other.id()).schedule());
+        assertEquals(3, history.size());
+        assertEquals(original.id(), history.getLast().id());
+        assertEquals(true, history.getLast().superseded());
+        assertEquals(4L, jdbc.queryForObject("select count(*) from flyway_schema_history where version in ('4','5','6','7')", Long.class));
     }
 
     @ParameterizedTest
-    @CsvSource({"2,08:00,17:00", "1,17:00,08:00", "1,08:00:01,17:00", "1,08:00,24:00:00"})
-    void rejectsRowsOutsideTheSchemaInvariants(short id, String start, String end) {
-        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("""
-                INSERT INTO work_schedule (id, start_time, end_time)
-                VALUES (?, CAST(? AS time), CAST(? AS time))
-                """, id, start, end));
+    @CsvSource({"17:00,08:00,5", "08:00:01,17:00,5", "08:00,24:00,5", "08:00,17:00,-1", "08:00,17:00,1440"})
+    void rejectsInvalidSchedulesInPostgreSql(String start, String end, int tolerance) {
+        var worker = workers.register("Ana", "Ejemplo", WorkerType.ADMINISTRATIVE, null, true);
+        assertThrows(DataIntegrityViolationException.class, () -> insert(worker.id(), start, end, tolerance));
+    }
+
+    @Test
+    void rejectsTwoUsableVersionsForTheSameLaborerAndEffectiveDate() {
+        var worker = workers.register("Ana", "Ejemplo", WorkerType.ADMINISTRATIVE, null, true);
+        insert(worker.id(), "08:00", "17:00", 5);
+        assertThrows(DataIntegrityViolationException.class, () -> insert(worker.id(), "09:00", "18:00", 10));
+    }
+
+    private void insert(Object workerId, String start, String end, int tolerance) {
+        jdbc.update("""
+                insert into work_schedules (id, worker_id, start_time, end_time, tolerance_minutes, effective_from)
+                values (gen_random_uuid(), ?, cast(? as time), cast(? as time), ?, ?)
+                """, workerId, start, end, tolerance, LocalDate.now(clock));
     }
 }
