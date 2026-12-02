@@ -1,0 +1,30 @@
+# Herramientas locales y resultados de compilación
+.dev-tools/
+target/
+.cache/
+.m2/
+.gradle/
+node_modules/
+dist/
+__pycache__/
+*.class
+*.jar
+*.log
+*.tmp
+*.swp
+/backend/src/main.zip
+
+# IDE y credenciales locales
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+*.iml
+.env
+.env.*
+*.pem
+*.key
+*.jks
+*.p12
+*.pfx
