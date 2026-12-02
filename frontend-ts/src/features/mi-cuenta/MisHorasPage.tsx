@@ -9,66 +9,84 @@ import { Kpi, KpiRow } from '../../components/ui/Display'
 import { Alert, Select } from '../../components/ui/Field'
 import { HideWhenMax, Panel } from '../../components/ui/Panel'
 import { RowTags } from '../../components/ui/RowTags'
-import { useToast } from '../../components/ui/toast-context'
-import { api, ApiError, type BackendScheduleResponse } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
 import { WORKER_TYPES } from '../../lib/domain'
 import { dateDMY, fullName, hours } from '../../lib/format'
 import { td, tdNum, tdWrap, th, thNum } from '../../lib/table'
 import { attendanceBetween, justificationFor, scheduleOf, TODAY, workerById } from '../../mocks/data'
-import type { DailyAttendanceRow } from '../../types/api'
+import type { DailyAttendanceRow, Worker, WorkerSchedule } from '../../types/api'
 import { UploadDialog } from './UploadDialog'
 
-const PERIODS: Record<string, [string, string]> = {
+const MOCK_PERIODS: Record<string, [string, string]> = {
   'Esta semana': ['2026-11-30', TODAY],
   'Este mes': ['2026-12-01', TODAY],
   'Mes anterior': ['2026-11-01', '2026-11-30'],
   'Este trimestre': ['2026-10-01', TODAY],
 }
 
-/** Mi cuenta: GET /api/v1/me/attendance (Sprint 2) + POST /api/v1/attendance/check-in (Sprint 1). */
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/** Períodos reales a partir de hoy. El backend acepta como máximo 90 días por consulta. */
+function realPeriods(): Record<string, [string, string]> {
+  const now = new Date()
+  const monday = new Date(now)
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7))
+  const first = new Date(now.getFullYear(), now.getMonth(), 1)
+  const prevFirst = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const prevLast = new Date(now.getFullYear(), now.getMonth(), 0)
+  const ninety = new Date(now)
+  ninety.setDate(now.getDate() - 89)
+  return {
+    'Esta semana': [iso(monday), iso(now)],
+    'Este mes': [iso(first), iso(now)],
+    'Mes anterior': [iso(prevFirst), iso(prevLast)],
+    'Últimos 90 días': [iso(ninety), iso(now)],
+  }
+}
+
+/** Mi cuenta: GET /me, /me/schedule y /me/attendance (backend 946e6c6) o datos de prueba. */
 export function MisHorasPage({ personId, roleSwitch }: PageProps) {
-  const toast = useToast()
-  const me = USE_MOCKS ? workerById(personId) : null
-  const mockSch = USE_MOCKS ? scheduleOf(personId) : null
-  const [globalSchedule, setGlobalSchedule] = useState<BackendScheduleResponse | null>(null)
-  const [checkInBusy, setCheckInBusy] = useState(false)
-  const [checkInError, setCheckInError] = useState('')
-  const [checkedInAt, setCheckedInAt] = useState<string | null>(null)
+  const [periods] = useState(() => (USE_MOCKS ? MOCK_PERIODS : realPeriods()))
   const [period, setPeriod] = useState('Mes anterior')
   const [upload, setUpload] = useState<string | null>(null)
+  const [remote, setRemote] = useState<{ me: Worker | null; schedule: WorkerSchedule | null; rows: DailyAttendanceRow[] }>({ me: null, schedule: null, rows: [] })
+  const [loading, setLoading] = useState(!USE_MOCKS)
+  const [error, setError] = useState('')
+  const [from, to] = periods[period]
 
   useEffect(() => {
     if (USE_MOCKS) return
     let active = true
-    api.schedule()
-      .then((s) => { if (active) setGlobalSchedule(s) })
-      .catch((e) => {
-        if (!active || (e instanceof ApiError && e.status === 404)) return
-        setCheckInError(e instanceof Error ? e.message : 'No se pudo consultar el horario formal.')
-      })
+    ;(async () => {
+      try {
+        const me = await api.me()
+        const [schedule, rows] = await Promise.all([
+          api.mySchedule().catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
+          api.myAttendance(from, to, me),
+        ])
+        if (active) setRemote({ me, schedule, rows: [...rows].sort((a, b) => b.date.localeCompare(a.date)) })
+      } catch (e) {
+        if (!active) return
+        setError(e instanceof ApiError && e.status === 404
+          ? 'Tu cuenta no tiene una ficha vinculada. Pide al Administrador que la vincule.'
+          : e instanceof Error ? e.message : 'No se pudieron cargar tus jornadas.')
+        setRemote({ me: null, schedule: null, rows: [] })
+      } finally {
+        if (active) setLoading(false)
+      }
+    })()
     return () => { active = false }
-  }, [])
+  }, [from, to])
 
-  const markEntry = async () => {
-    setCheckInBusy(true)
-    setCheckInError('')
-    try {
-      const res = await api.checkInSelf()
-      setCheckedInAt(res.entryAt.slice(11, 16))
-      toast('Entrada registrada', `Hora del servidor: ${res.entryAt.slice(11, 16)}`)
-    } catch (e) {
-      setCheckInError(e instanceof Error ? e.message : 'No se pudo registrar la entrada.')
-    } finally {
-      setCheckInBusy(false)
-    }
-  }
-
-  const rows = USE_MOCKS ? attendanceBetween(...PERIODS[period], personId).reverse() : []
+  const me = USE_MOCKS ? workerById(personId) : remote.me
+  const sch = USE_MOCKS ? scheduleOf(personId) : remote.schedule
+  const rows = USE_MOCKS ? attendanceBetween(from, to, personId).reverse() : remote.rows
   const closed = rows.filter((r) => r.status === 'CLOSED' && r.calculations)
   const total = (k: 'workedSeconds' | 'recognizedOvertimeSeconds' | 'potentialOvertimeSeconds') => closed.reduce((a, r) => a + (r.calculations?.[k] ?? 0), 0)
   const lost = rows.reduce((a, r) => a + (r.calculations?.lostSeconds ?? 0), 0)
-  const needsJust = (r: DailyAttendanceRow) => (!!r.calculations?.lateSeconds || !!r.absent) && !justificationFor(personId, r.date)
-  const pending = rows.filter(needsJust).length
+  // Las justificaciones aún no existen en el backend: el botón "Justificar" solo aparece con datos de prueba.
+  const needsJust = (r: DailyAttendanceRow) => USE_MOCKS && (!!r.calculations?.lateSeconds || !!r.absent) && !justificationFor(personId, r.date)
+  const incidents = rows.filter((r) => !!r.calculations?.lateSeconds || !!r.absent).length
 
   return (
     <Page
@@ -76,39 +94,33 @@ export function MisHorasPage({ personId, roleSwitch }: PageProps) {
       title="Mis horas"
       lead="Tus jornadas, horas trabajadas y extras reconocidas."
       roleSwitch={roleSwitch}
-      headExtra={
-        !USE_MOCKS && (
-          <Button variant="primary" onClick={markEntry} disabled={checkInBusy || !globalSchedule || Boolean(checkedInAt)}>
-            {checkInBusy ? 'Registrando…' : checkedInAt ? `Entrada: ${checkedInAt}` : 'Marcar entrada'}
-          </Button>
-        )
-      }
       toolbar={
         <>
           <span className="text-help text-muted">Período</span>
-          <Select className="w-full sm:w-45" value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Período">
-            {Object.keys(PERIODS).map((p) => <option key={p}>{p}</option>)}
+          <Select className="w-full sm:w-45" value={period} onChange={(e) => {
+              setPeriod(e.target.value)
+              setLoading(!USE_MOCKS)
+              setError('')
+            }} aria-label="Período">
+            {Object.keys(periods).map((p) => <option key={p}>{p}</option>)}
           </Select>
           <span className="ml-auto text-help text-muted">
-            {me && mockSch
-              ? `${fullName(me)}, ${WORKER_TYPES[me.type].name}. Horario ${mockSch.startTime} a ${mockSch.endTime}, tolerancia ${mockSch.toleranceMinutes} min`
-              : globalSchedule
-                ? `Horario formal vigente: ${globalSchedule.startTime.slice(0, 5)} a ${globalSchedule.endTime.slice(0, 5)}`
-                : 'Horario formal sin configurar'}
+            {me && sch
+              ? `${fullName(me)}, ${WORKER_TYPES[me.type].name}. Horario ${sch.startTime.slice(0, 5)} a ${sch.endTime.slice(0, 5)}, tolerancia ${sch.toleranceMinutes} min`
+              : me
+                ? `${fullName(me)}. Sin horario asignado`
+                : ''}
           </span>
         </>
       }
     >
-      {!USE_MOCKS && (
-        <Alert tone="info">La consulta histórica personal (/api/v1/me/attendance) está pendiente en Sprint 2. Puedes registrar tu entrada de hoy con el botón superior.</Alert>
-      )}
-      {checkInError && <Alert tone="error">{checkInError}</Alert>}
+      {error && <Alert tone="error">{error}</Alert>}
       <HideWhenMax>
         <KpiRow>
           <Kpi label="Horas trabajadas" value={`${hours(total('workedSeconds'))} h`} note={`${closed.length} jornadas cerradas`} />
           <Kpi label="Extra reconocida" value={`${hours(total('recognizedOvertimeSeconds'))} h`} note={`${hours(total('potentialOvertimeSeconds') - total('recognizedOvertimeSeconds'))} h no solicitadas`} />
           <Kpi label="Horas perdidas" value={`${hours(lost)} h`} note={`${rows.filter((r) => r.calculations?.lateSeconds).length} tardanzas`} />
-          <Kpi label="Por justificar" value={pending} note="Incidencias sin justificación" />
+          <Kpi label="Incidencias" value={incidents} note={USE_MOCKS ? `${rows.filter(needsJust).length} sin justificar` : 'Tardanzas e inasistencias del período'} />
         </KpiRow>
       </HideWhenMax>
       <Panel id="mis-jornadas" title="Mis jornadas" grow>
@@ -121,8 +133,10 @@ export function MisHorasPage({ personId, roleSwitch }: PageProps) {
             </tr>
           </thead>
           <tbody>
+            {loading && <tr><td colSpan={8} className={`${td} text-muted`}>Cargando tus jornadas…</td></tr>}
+            {!loading && !error && rows.length === 0 && <tr><td colSpan={8} className={`${td} text-muted`}>No tienes jornadas registradas entre el {dateDMY(from)} y el {dateDMY(to)}.</td></tr>}
             {rows.map((r) => {
-              const j = justificationFor(personId, r.date)
+              const j = USE_MOCKS ? justificationFor(personId, r.date) : undefined
               const c = r.status === 'CLOSED' || r.absent ? r.calculations : null
               return (
                 <tr key={r.date}>

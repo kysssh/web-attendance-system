@@ -10,17 +10,24 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [slow, setSlow] = useState(false)
   const [error, setError] = useState('')
 
   const submit = async (user: string, pass: string) => {
     setError('')
     setBusy(true)
+    setSlow(false)
+    // Render Free se apaga sin uso: si tarda, avisamos que el servidor se está activando.
+    const slowTimer = setTimeout(() => setSlow(true), 5000)
     try {
       await signIn(user.trim().toLowerCase(), pass)
     } catch (e) {
       setError((e as Error).message)
       setPassword('')
       setBusy(false)
+    } finally {
+      clearTimeout(slowTimer)
+      setSlow(false)
     }
   }
   const onSubmit = (e: FormEvent) => {
@@ -39,6 +46,7 @@ export function LoginPage() {
 
           <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
             {(error || notice) && <Alert tone={error ? 'error' : 'info'}>{error || notice}</Alert>}
+            {busy && slow && <Alert tone="info">El servidor se está activando. La primera conexión del día puede tardar hasta un minuto.</Alert>}
             <Field label="Usuario">
               <Input
                 name="username"
