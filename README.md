@@ -27,13 +27,15 @@ Valida las credenciales con `GET /api/v1/session` y HTTP Basic. Crea cuentas med
 
 ## Verificar
 
-- Ejecuta `./mvnw clean verify` desde `backend/`. En PowerShell, usa `.\mvnw.cmd clean verify`.
+- Ejecuta `./mvnw clean verify` desde `backend/`. En PowerShell, usa `.\mvnw.cmd clean verify`. Si tienes Node.js para Neon CLI, `npm run build` desde la raíz ejecuta la misma verificación de Maven.
 - En bases PostgreSQL de prueba separadas y vacías, ejecuta `WorkSchedulePersistenceIT`, `Sprint1MigrationIT`, `AttendanceFlowIT` y `UserAccessIT` con `./mvnw -Dtest=NombreDeLaClase test`. La suite de migración carga V1 a V3, agrega datos de prueba y verifica la actualización pasando por V6 y V7.
 - Con otra base descartable, ejecuta `python backend/scripts/demo_sprint1.py` desde la raíz a partir de las 17:40 de Lima. Usa `--username` para indicar la cuenta si corresponde. Tras reiniciar Spring Boot y PostgreSQL, repite el comando con `--verify-only` y el mismo directorio de salida.
 
 ## Despliegue gratuito
 
-Usa un proyecto Neon Free con PostgreSQL 17 y un Web Service Render Free en un espacio sin método de pago para mantener el presupuesto en S/ 0. El Blueprint `render.yaml` usa `feature/dev1-backend` como origen y `backend/` como contexto Docker. Render asigna `PORT`. `GET /healthz` da 200 después de que Spring Boot aplica las migraciones y termina la inicialización.
+El proyecto usa PostgreSQL 18 de Neon Free en Oregón. Para alojar el backend, usa un Web Service Render Free en la misma región, en un espacio sin método de pago para mantener el presupuesto en S/ 0. El Blueprint `render.yaml` usa `feature/dev1-backend` como origen y `backend/` como contexto Docker. Render asigna `PORT`. `GET /healthz` da 200 después de que Spring Boot aplica las migraciones y termina la inicialización.
+
+Desde la raíz, instala las dependencias del CLI con `npm ci`. Inicia sesión con `neon login` y vincula el proyecto existente con `neon link --org-id org-broad-field-50321993 --project-id shy-glitter-35448170 --branch production`. Ejecuta `neon config plan` para revisar el plan y `neon deploy` para aplicar `neon.ts` y descargar las variables locales. El enlace `.neon` y los archivos `.env` y `.env.local` quedan ignorados por Git.
 
 En Render, configura estas variables desde el panel del servicio.
 
@@ -46,7 +48,7 @@ En Render, configura estas variables desde el panel del servicio.
 | `ATTENDANCE_ADMIN_PASSWORD_HASH` | Hash BCrypt de la contraseña inicial, guardado en Render |
 | `ATTENDANCE_ALLOWED_ORIGINS` | Orígenes exactos separados por comas, por ejemplo `http://localhost:5173,https://frontend.example.com` |
 
-Toma el host de Neon desde la opción de conexión directa, con el pooler desactivado. Guarda los secretos por separado del JDBC URL. Flyway crea el esquema y Spring Boot inicializa el administrador solo cuando todavía no existe una cuenta administrativa. Después, puedes retirar el secreto inicial de Render y cambiar credenciales desde la API.
+Toma el host, la base, el usuario y la contraseña de `DATABASE_URL_UNPOOLED`, que Neon CLI obtiene para la conexión directa. Usa el host y la base en la URL JDBC y guarda el usuario y la contraseña como secretos separados. Flyway comparte la conexión directa con el pool Hikari de Spring Boot y aplica las migraciones versionadas. Spring Boot inicializa el administrador solo cuando todavía no existen cuentas administrativas. Después puedes retirar el secreto inicial de Render y cambiar las credenciales desde la API.
 
 Para actualizar CORS, edita `ATTENDANCE_ALLOWED_ORIGINS` en el panel de Render, guarda y aplica un despliegue con la configuración actualizada. Cada origen incluye esquema y puerto cuando corresponda, sin ruta ni barra final.
 

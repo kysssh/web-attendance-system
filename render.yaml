@@ -3,6 +3,7 @@ services:
     name: web-attendance-backend
     runtime: docker
     plan: free
+    region: oregon
     branch: feature/dev1-backend
     rootDir: backend
     dockerfilePath: ./Dockerfile
