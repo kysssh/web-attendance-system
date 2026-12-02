@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import webattendance.attendance.application.AttendanceDayRow;
 import webattendance.attendance.application.AttendanceQueryService;
 import webattendance.attendance.application.AttendanceStatus;
 import webattendance.attendance.domain.AttendanceCorrection;
@@ -19,8 +20,8 @@ public record AttendanceResponse(UUID id, UUID workerId, WorkerType workerType, 
                                  @Schema(pattern = HttpTimes.MINUTE_PATTERN) String exitAt,
                                  AttendanceStatus status, boolean earlyDepartureAuthorized, boolean overtimeRequested,
                                  boolean corrected, List<CorrectionResponse> corrections,
-                                 @Schema(description = "Cálculos de una asistencia cerrada. Nulo mientras esté abierta.")
-                                 CalculationResponse calculations) {
+                                 @Schema(description = "Cálculos de una asistencia cerrada o pérdida de una inasistencia.")
+                                 CalculationResponse calculations, boolean absent, boolean justified) {
 
     public record CorrectionResponse(UUID id, MarkField field, LocalDate previousDate, String previousAt,
                                      LocalDate newDate, String newAt, String reason, Instant correctedAt,
@@ -44,6 +45,14 @@ public record AttendanceResponse(UUID id, UUID workerId, WorkerType workerType, 
         return from(view, false);
     }
 
+    public static AttendanceResponse absent(LocalDate date, AttendanceDayRow row) {
+        var schedule = row.schedule();
+        return new AttendanceResponse(null, row.worker().id(), row.workerType(), date, row.scheduleId(),
+                schedule.startTime().toString(), schedule.endTime().toString(), schedule.toleranceMinutes(),
+                null, null, AttendanceStatus.NO_ENTRY, false, false, false, List.of(),
+                CalculationResponse.from(row.calculations()), true, row.justified());
+    }
+
     private static AttendanceResponse from(AttendanceQueryService.View view, boolean includeActor) {
         var attendance = view.attendance();
         var marks = attendance.marks();
@@ -54,6 +63,6 @@ public record AttendanceResponse(UUID id, UUID workerId, WorkerType workerType, 
                 schedule.endTime().toString(), schedule.toleranceMinutes(), HttpTimes.format(marks.entryAt()),
                 HttpTimes.format(marks.exitAt().orElse(null)), marks.isOpen() ? AttendanceStatus.OPEN : AttendanceStatus.CLOSED,
                 attendance.earlyDepartureAuthorized(), attendance.overtimeRequested(), !corrections.isEmpty(),
-                corrections, CalculationResponse.from(view.calculations()));
+                corrections, CalculationResponse.from(view.calculations()), false, view.justified());
     }
 }

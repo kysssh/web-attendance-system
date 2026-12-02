@@ -9,6 +9,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import webattendance.attendance.application.AttendanceConflictException;
 import webattendance.attendance.application.AttendanceNotFoundException;
+import webattendance.justification.application.JustificationConflictException;
+import webattendance.justification.application.JustificationNotFoundException;
 import webattendance.schedule.application.ScheduleConflictException;
 import webattendance.schedule.application.WorkScheduleNotFoundException;
 import webattendance.user.application.UserConflictException;
@@ -21,12 +23,14 @@ import webattendance.worker.application.WorkerNotFoundException;
 class ApiErrors extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({WorkScheduleNotFoundException.class, AttendanceNotFoundException.class,
-            WorkerNotFoundException.class, UserNotFoundException.class, WorkerNotLinkedException.class})
+            WorkerNotFoundException.class, UserNotFoundException.class, WorkerNotLinkedException.class,
+            JustificationNotFoundException.class})
     ProblemDetail missing(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
-    @ExceptionHandler({ScheduleConflictException.class, AttendanceConflictException.class, UserConflictException.class})
+    @ExceptionHandler({ScheduleConflictException.class, AttendanceConflictException.class, UserConflictException.class,
+            JustificationConflictException.class})
     ProblemDetail conflict(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }

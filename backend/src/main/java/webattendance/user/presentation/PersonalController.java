@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -66,7 +67,7 @@ class PersonalController {
     }
 
     @GetMapping("/attendance")
-    @Operation(summary = "Consultar solo las asistencias propias en un intervalo inclusivo de hasta 90 días")
+    @Operation(summary = "Consultar asistencias e inasistencias propias en un intervalo inclusivo de hasta 90 días")
     List<AttendanceResponse> list(@Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser principal,
                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                                   LocalDate from,
@@ -75,7 +76,8 @@ class PersonalController {
         LocalDate start = from != null ? from : (to != null ? to : LocalDate.now(clock));
         LocalDate end = to != null ? to : start;
         return attendances.forWorker(linkedWorker(principal), start, end).stream()
-                .map(AttendanceResponse::personal).toList();
+                .flatMap(day -> day.row().absent() ? Stream.of(AttendanceResponse.absent(day.date(), day.row()))
+                        : day.row().intervals().reversed().stream().map(AttendanceResponse::personal)).toList();
     }
 
     @GetMapping("/attendance/{id}")

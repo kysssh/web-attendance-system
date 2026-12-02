@@ -36,14 +36,32 @@ Valida las credenciales con `GET /api/v1/session` y HTTP Basic. Crea cuentas med
 
 Los primeros cinco fallos consecutivos de HTTP Basic reciben el mismo `401` para usuario inexistente, clave incorrecta y cuenta inactiva. A partir del quinto fallo, las solicitudes siguientes reciben `429` durante 15 minutos. `Retry-After` indica los segundos restantes y está expuesto a los orígenes CORS autorizados. El límite se aplica a todas las solicitudes Basic y usa el nombre de usuario normalizado. Un acceso válido antes del bloqueo limpia el contador. Las solicitudes ya bloqueadas conservan el vencimiento original.
 
-Los intentos viven en la memoria de la instancia Render, con un máximo de 4 096 nombres de usuario y caducidad de 15 minutos. Si se llena un segmento, responde `429` a nuevas identidades hasta que haya espacio. Los contadores se reinician al reemplazar el proceso. Las cuentas, los vínculos y los hashes BCrypt se conservan en PostgreSQL. La base garantiza el vínculo único y actualiza la contraseña solo si coincide el hash vigente. Flyway conserva las migraciones V1 a V7.
+Los intentos viven en la memoria de la instancia Render, con un máximo de 4 096 nombres de usuario y caducidad de 15 minutos. Si se llena un segmento, responde `429` a nuevas identidades hasta que haya espacio. Los contadores se reinician al reemplazar el proceso. Las cuentas, los vínculos y los hashes BCrypt se conservan en PostgreSQL. La base garantiza el vínculo único y actualiza la contraseña solo si coincide el hash vigente. Flyway conserva las migraciones V1 a V7 y aplica V8 para el Sprint 2.
 
-El reporte general se mantiene por día en JSON y CSV. La consulta personal admite un rango inclusivo de hasta 90 días. Para el reporte general por rango quedan por confirmar los límites, agrupaciones y formato de exportación. Las justificaciones pertenecen al Sprint 2. Quedan pendientes los criterios de revisión, almacenamiento y descarga de adjuntos, cómputo del plazo y excepciones.
+## Contrato del Sprint 2
+
+Todas las rutas llevan el prefijo `/api/v1`. Usa HTTP Basic. Envía `X-Attendance-Request: 1` en escrituras. Las fechas usan `YYYY-MM-DD`.
+
+| Operación | Acceso y contrato |
+| --- | --- |
+| `GET /policies` | ADMINISTRATOR y HUMAN_RESOURCES. Refrigerio, plazo de justificación, tamaño máximo de adjunto y umbrales de horas extra. |
+| `GET /me/justifications`, `GET /me/justifiable` | Cuenta con ficha. La segunda operación admite `from` y `to` en un intervalo inclusivo de hasta 90 días. Por defecto consulta los últimos 90 días hasta hoy. |
+| `POST /me/justifications` | Cuenta con ficha. Formulario multipart con `date`, `kind` (`LATE_ARRIVAL` o `ABSENCE`), `reason` y `file`. Devuelve 201. Admite PDF sin cifrado, JPG o PNG de hasta 5 MiB e imágenes de hasta 25 megapíxeles. |
+| `GET /justifications` | ADMINISTRATOR y HUMAN_RESOURCES. Filtros opcionales `status`, `from`, `to` y `workerId`. |
+| `GET /justifications/{id}` y `GET /justifications/{id}/document` | ADMINISTRATOR, HUMAN_RESOURCES o propietario. El adjunto se descarga con `Content-Disposition`. |
+| `PATCH /justifications/{id}/admit` | ADMINISTRATOR. Pasa una solicitud `LATE` a `PENDING`. |
+| `PATCH /justifications/{id}/decision` | ADMINISTRATOR. Recibe `{"decision":"APPROVE","comment":"Verificado"}`. `REJECT` requiere comentario. |
+| `GET /reports` y `GET /reports.xlsx` | ADMINISTRATOR y HUMAN_RESOURCES. Requieren `from` y `to`. Admiten `type` y `view=summary\|detail`. El máximo es de 366 días inclusivos. El Excel usa minutos numéricos y celdas de fecha. |
+| `GET /attendance.xlsx` | ADMINISTRATOR y HUMAN_RESOURCES. Requiere `date`. |
+
+La jornada se considera inasistencia al consultar una fecha anterior al día operativo cuando la ficha estaba activa, tenía horario y carece de marcaciones. Se usa el calendario de lunes a viernes de la interfaz, sin feriados configurados. El plazo vence al terminar el tercer día hábil posterior a la incidencia. Se permite presentar después del vencimiento. La admisión, aprobación y el rechazo se registran en PostgreSQL con responsable y fecha. Se permite volver a presentar una incidencia rechazada. Aprobar conserva la incidencia y añade el indicador `justified`.
+
+`/attendance`, `/reports/daily`, el detalle del reporte por rango y el historial personal añaden `absent` y `justified`. El historial personal conserva los campos PC4 y usa `id=null` en las inasistencias, sin crear marcaciones ficticias. El CSV diario conserva sus columnas. La migración V8 añade metadatos y adjuntos `bytea` sin modificar las tablas existentes.
 
 ## Verificar
 
 - Ejecuta `./mvnw clean verify` desde `backend/`. En PowerShell, usa `.\mvnw.cmd clean verify`. Si tienes Node.js para Neon CLI, `npm run build` desde la raíz ejecuta la misma verificación de Maven.
-- En bases PostgreSQL de prueba separadas y vacías, ejecuta `WorkSchedulePersistenceIT`, `Sprint1MigrationIT`, `AttendanceFlowIT` y `UserAccessIT` con `./mvnw -Dtest=NombreDeLaClase test`. La suite de migración carga V1 a V3, agrega datos de prueba y verifica la actualización pasando por V6 y V7.
+- En bases PostgreSQL de prueba separadas y vacías, ejecuta `WorkSchedulePersistenceIT`, `Sprint1MigrationIT`, `AttendanceFlowIT`, `UserAccessIT` y `Sprint2IT` con `./mvnw -Dtest=NombreDeLaClase test`. La suite de migración carga V1 a V3, agrega datos de prueba y verifica la actualización a través de V8. La prueba del Sprint 2 cubre permisos, plazos, admisión y resolución, adjuntos, reportes y Excel.
 - Con otra base descartable, ejecuta `python backend/scripts/demo_sprint1.py` desde la raíz a partir de las 17:40 de Lima. Usa `--username` para indicar la cuenta si corresponde. Tras reiniciar Spring Boot y PostgreSQL, repite el comando con `--verify-only` y el mismo directorio de salida.
 
 ## Despliegue gratuito
@@ -75,8 +93,8 @@ En Render, configura estas variables desde el panel del servicio.
 
 Toma el host, la base, el usuario y la contraseña de `DATABASE_URL_UNPOOLED`, que Neon CLI obtiene para la conexión directa. Usa el host y la base en la URL JDBC y guarda el usuario y la contraseña como secretos separados. Flyway comparte la conexión directa con el pool Hikari de Spring Boot y aplica las migraciones versionadas. Spring Boot inicializa el administrador solo cuando todavía no existen cuentas administrativas. Después puedes retirar el secreto inicial de Render y cambiar las credenciales desde la API.
 
-El despliegue permite `http://localhost:5173` y `http://127.0.0.1:5173`. Cuando exista una URL del frontend, agrega su origen exacto a `ATTENDANCE_ALLOWED_ORIGINS` en **Render → Environment**, separado por comas de los demás orígenes, y selecciona **Save and deploy**. Cada origen incluye esquema y puerto cuando corresponda, sin ruta ni barra final.
+El despliegue permite `http://localhost:5173`, `http://127.0.0.1:5173` y `https://web-attendance-system-five.vercel.app`. Para añadir otro origen, actualiza `ATTENDANCE_ALLOWED_ORIGINS` en **Render → Environment**, separado por comas de los demás orígenes, y selecciona **Save and deploy**. Cada origen incluye esquema y puerto cuando corresponda, sin ruta ni barra final.
 
 Referencias oficiales [Render Free](https://render.com/docs/free), [planes de Neon](https://neon.com/docs/introduction/plans) y [TLS en pgJDBC](https://jdbc.postgresql.org/documentation/ssl/).
 
-Consulta el [informe técnico](backend/Documentacion_Sprint_1.pdf), la [guía para frontend](backend/Guia_Integracion_Frontend.pdf), la [auditoría de PostgreSQL](backend/Auditoria_Base_de_Datos.pdf) y el [contrato OpenAPI](backend/openapi.json).
+Consulta la [documentación técnica del Sprint 2](backend/Documentacion_Sprint_2.pdf), la [guía de integración del Sprint 2](backend/Guia_Integracion_Frontend_Sprint_2.pdf), el [informe técnico del Sprint 1](backend/Documentacion_Sprint_1.pdf), la [guía para frontend](backend/Guia_Integracion_Frontend.pdf), la [auditoría de PostgreSQL](backend/Auditoria_Base_de_Datos.pdf) y el [contrato OpenAPI](backend/openapi.json).

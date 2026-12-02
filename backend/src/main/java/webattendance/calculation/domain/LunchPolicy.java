@@ -2,10 +2,12 @@ package webattendance.calculation.domain;
 
 import java.time.Duration;
 
+import webattendance.policy.domain.LaborPolicies;
+
 /** Limita el descuento a la permanencia y a 45 minutos acumulados por laborador y fecha. */
 public final class LunchPolicy {
 
-    private static final Duration DAILY_LIMIT = Duration.ofMinutes(45);
+    private static final Duration DAILY_LIMIT = Duration.ofMinutes(LaborPolicies.LUNCH_MINUTES);
 
     public Duration deduct(Duration presence, Duration alreadyDeducted) {
         if (presence.isNegative() || alreadyDeducted.isNegative() || alreadyDeducted.compareTo(DAILY_LIMIT) > 0) {

@@ -38,6 +38,12 @@ public final class AttendanceCalculator {
         this.overtime = overtime;
     }
 
+    public Duration late(WorkSchedule schedule, AttendanceRecord marks) {
+        var entry = marks.entryAt();
+        return lateArrival.calculate(entry.toLocalDate().atTime(schedule.startTime()), entry,
+                schedule.toleranceMinutes());
+    }
+
     public Totals calculate(WorkerType workerType, WorkSchedule schedule, AttendanceRecord marks,
                             Duration lunch, boolean earlyDepartureAuthorized, boolean overtimeRequested) {
         LocalDateTime entry = marks.entryAt();
@@ -52,7 +58,7 @@ public final class AttendanceCalculator {
         LocalDateTime normalStart = entry.isAfter(formalStart) ? entry : formalStart;
         LocalDateTime normalEnd = exit.isBefore(formalEnd) ? exit : formalEnd;
         Duration normal = Duration.between(normalStart, normalEnd).minus(lunch);
-        Duration late = lateArrival.calculate(formalStart, entry, schedule.toleranceMinutes());
+        Duration late = late(schedule, marks);
         Duration early = earlyDeparture.calculate(formalEnd, exit);
         var extra = overtime.calculate(workerType, formalEnd, exit, overtimeRequested);
 

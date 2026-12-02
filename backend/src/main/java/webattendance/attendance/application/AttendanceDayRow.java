@@ -1,10 +1,12 @@
 package webattendance.attendance.application;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 import webattendance.calculation.domain.AttendanceCalculator;
+import webattendance.policy.domain.LaborPolicies;
 import webattendance.schedule.domain.WorkSchedule;
 import webattendance.schedule.domain.WorkScheduleVersion;
 import webattendance.worker.domain.Worker;
@@ -12,7 +14,7 @@ import webattendance.worker.domain.WorkerType;
 
 /** Vista de una fecha por laborador. Las jornadas heredadas con varios intervalos quedan para revisión. */
 public record AttendanceDayRow(Worker worker, WorkScheduleVersion assignedSchedule,
-                               List<AttendanceQueryService.View> intervals) {
+                               List<AttendanceQueryService.View> intervals, boolean absent, boolean justified) {
 
     public UUID attendanceId() {
         return intervals.isEmpty() ? null : primary().attendance().id();
@@ -56,6 +58,10 @@ public record AttendanceDayRow(Worker worker, WorkScheduleVersion assignedSchedu
         return primary().attendance().marks().isOpen() ? AttendanceStatus.OPEN : AttendanceStatus.CLOSED;
     }
 
+    public boolean late() {
+        return !intervals.isEmpty() && intervals.getFirst().late();
+    }
+
     public boolean corrected() {
         return intervals.stream().anyMatch(view -> !view.corrections().isEmpty());
     }
@@ -73,6 +79,13 @@ public record AttendanceDayRow(Worker worker, WorkScheduleVersion assignedSchedu
     }
 
     public AttendanceCalculator.Totals calculations() {
+        if (absent) {
+            var length = Duration.between(schedule().startTime(), schedule().endTime());
+            var lost = length.minusMinutes(LaborPolicies.LUNCH_MINUTES);
+            var zero = Duration.ZERO;
+            return new AttendanceCalculator.Totals(zero, zero, zero, zero, zero,
+                    lost.isNegative() ? zero : lost, zero, zero, zero);
+        }
         return intervals.size() == 1 ? intervals.getFirst().calculations() : null;
     }
 

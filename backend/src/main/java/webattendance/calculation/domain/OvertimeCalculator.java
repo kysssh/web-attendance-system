@@ -3,6 +3,9 @@ package webattendance.calculation.domain;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Map;
+import java.util.stream.Collectors;
+
+import webattendance.policy.domain.LaborPolicies;
 
 import webattendance.worker.domain.WorkerType;
 
@@ -11,10 +14,9 @@ public final class OvertimeCalculator {
 
     public record Result(Duration potential, Duration recognized) {}
 
-    private final Map<WorkerType, Policy> policies = Map.of(
-            WorkerType.ADMINISTRATIVE, new ThresholdPolicy(Duration.ofMinutes(120)),
-            WorkerType.LABORER, new ThresholdPolicy(Duration.ofMinutes(180)),
-            WorkerType.TEACHER, new ThresholdPolicy(Duration.ofMinutes(1)));
+    private final Map<WorkerType, Policy> policies = LaborPolicies.OVERTIME_THRESHOLD_MINUTES.entrySet().stream()
+            .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry ->
+                    new ThresholdPolicy(Duration.ofMinutes(entry.getValue()))));
 
     public Result calculate(WorkerType type, LocalDateTime formalExit, LocalDateTime actualExit, boolean requested) {
         Duration additional = Duration.between(formalExit, actualExit);

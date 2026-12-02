@@ -148,7 +148,8 @@ class AttendanceServiceTest {
         Clock clock = Clock.fixed(time.atZone(ZONE).toInstant(), ZONE);
         var calculator = new AttendanceCalculator(new EarlyDepartureCalculator(), new LateArrivalCalculator(),
                 new OvertimeCalculator());
-        var queries = new AttendanceQueryService(repository, corrections, workers, schedules, calculator);
+        var queries = new AttendanceQueryService(repository, corrections, workers, mock(AttendanceRoster.class),
+                calculator, mock(webattendance.justification.domain.JustificationRepository.class), clock);
         return new AttendanceService(repository, corrections, workers, schedules, clock, new LunchPolicy(), queries);
     }
 }

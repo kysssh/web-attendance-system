@@ -38,7 +38,7 @@ class SecurityOpenApiConfiguration {
             if (openApi.getComponents() == null) {
                 openApi.setComponents(new Components());
             }
-            openApi.setInfo(new Info().title("Sistema Web de Control de Asistencia").version("1.0")
+            openApi.setInfo(new Info().title("Sistema Web de Control de Asistencia").version("2.0")
                     .description("Autenticación HTTP Basic con cuentas persistentes. Usa HTTPS en despliegues remotos."));
             openApi.setServers(List.of(new Server().url("/")));
             openApi.getComponents().addSecuritySchemes(BASIC_SCHEME,
@@ -68,16 +68,26 @@ class SecurityOpenApiConfiguration {
                                 : "Conflicto con el estado actual o con datos existentes.");
                     }
                 }
-                if (writes || path.contains("{") || path.contains("/reports/") || path.endsWith("/attendance")) {
+                if (writes || path.contains("{") || path.contains("/reports") || path.endsWith("/attendance") || path.endsWith(".xlsx")
+                        || path.endsWith("/justifiable") || path.endsWith("/justifications")) {
                     addProblem(operation.getResponses(), "400", ownPassword
                             ? "La contraseña actual es incorrecta o la nueva contraseña es inválida."
                             : "Cuerpo, formato o parámetro inválido.");
                 }
-                if (method == PathItem.HttpMethod.GET && (path.equals("/api/v1/me") || path.startsWith("/api/v1/me/"))) {
+                if ((method == PathItem.HttpMethod.GET && (path.equals("/api/v1/me") || path.startsWith("/api/v1/me/")))
+                        || path.equals("/api/v1/me/justifications")) {
                     addProblem(operation.getResponses(), "404", "La cuenta no tiene una ficha vinculada o el recurso personal no existe.");
                 } else if (path.contains("{") || path.endsWith("/check-in") || path.endsWith("/check-out")
                         || (writes && path.equals("/api/v1/users"))) {
                     addProblem(operation.getResponses(), "404", "Recurso solicitado inexistente.");
+                }
+                if (method == PathItem.HttpMethod.GET && (path.endsWith(".xlsx") || path.endsWith("/document"))) {
+                    var success = operation.getResponses().get("200");
+                    if (success != null && success.getContent() != null) {
+                        success.getContent().values().forEach(content -> content.schema(new StringSchema().format("binary")));
+                        success.addHeaderObject(HttpHeaders.CONTENT_DISPOSITION,
+                                new Header().description("Nombre del archivo descargado.").schema(new StringSchema()));
+                    }
                 }
                 addProblem(operation.getResponses(), "401", "Credenciales incorrectas, ausentes o cuenta desactivada.");
                 addProblem(operation.getResponses(), "403", "Acceso denegado o cabecera de escritura ausente.");
