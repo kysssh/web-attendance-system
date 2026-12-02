@@ -8,7 +8,7 @@ export function RowTags({ row, justification }: { row: DailyAttendanceRow; justi
   const tags = []
   if (row.absent) tags.push(<Tag key="abs" tone="late">Inasistencia</Tag>)
   if (row.entryAt && c?.lateSeconds) tags.push(<Tag key="late" tone="late">Tardanza {duration(c.lateSeconds)}</Tag>)
-  else if (row.entryAt) {
+  else if (row.entryAt && row.formalStartTime) {
     const diff = toMinutes(row.entryAt) - toMinutes(row.formalStartTime)
     if (diff > 0 && diff <= row.toleranceMinutes) tags.push(<Tag key="tol" tone="tolerance">En tolerancia {diff} min</Tag>)
   }

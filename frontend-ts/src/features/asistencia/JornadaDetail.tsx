@@ -56,7 +56,12 @@ export function JornadaDetail({ row, onClose }: { row: DailyAttendanceRow; onClo
           <h3 className="mb-1.5 text-sm font-semibold">Historial de correcciones</h3>
           <History
             items={row.corrections.map(
-              (k) => `${k.field === 'ENTRY' ? 'Entrada' : 'Salida'}: ${k.previousAt} a ${k.newAt}. Motivo: ${k.reason}. ${dateDMY(k.correctedAt.slice(0, 10))} ${k.correctedAt.slice(11, 16)}.`,
+              (k) => {
+                const correctedAt = k.correctedAt
+                  ? `${dateDMY(k.correctedAt.slice(0, 10))} ${k.correctedAt.slice(11, 16)}`
+                  : 'fecha no disponible'
+                return `${k.field === 'ENTRY' ? 'Entrada' : 'Salida'}: ${k.previousAt} a ${k.newAt}. Motivo: ${k.reason}. ${correctedAt}.`
+              },
             )}
           />
         </div>

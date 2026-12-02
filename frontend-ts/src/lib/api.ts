@@ -54,18 +54,18 @@ interface BackendPersonalAttendance {
   workerId: string
   workerType: WorkerType
   date: string
-  formalStartTime: string
-  formalEndTime: string
+  formalStartTime?: string | null
+  formalEndTime?: string | null
   toleranceMinutes: number
-  entryAt: string | null
-  exitAt: string | null
+  entryAt?: string | null
+  exitAt?: string | null
   status: 'NO_ENTRY' | 'OPEN' | 'CLOSED'
   absent?: boolean
   justified?: boolean
   earlyDepartureAuthorized: boolean
   overtimeRequested: boolean
   corrected: boolean
-  corrections?: { field: 'ENTRY' | 'EXIT'; previousAt: string; newAt: string; reason: string; correctedAt: string }[]
+  corrections?: { field: 'ENTRY' | 'EXIT'; previousAt: string; newAt: string; reason: string; correctedAt?: string | null }[]
   calculations: Calculation | null
 }
 
@@ -77,6 +77,10 @@ function splitFullName(fullName: string): { firstNames: string; lastNames: strin
     firstNames: parts.slice(0, splitAt).join(' '),
     lastNames: parts.slice(splitAt).join(' '),
   }
+}
+
+function formatTime(value?: string | null): string | null {
+  return value ? value.slice(0, 5) : null
 }
 
 function mapWorker(raw: BackendWorkerResponse | WorkerResponse): Worker {
@@ -99,12 +103,12 @@ function mapPersonalAttendance(raw: BackendPersonalAttendance, me: Worker | null
     firstNames: me?.firstNames ?? '',
     lastNames: me?.lastNames ?? '',
     workerType: raw.workerType,
-    formalStartTime: raw.formalStartTime.slice(0, 5),
-    formalEndTime: raw.formalEndTime.slice(0, 5),
+    formalStartTime: formatTime(raw.formalStartTime),
+    formalEndTime: formatTime(raw.formalEndTime),
     toleranceMinutes: raw.toleranceMinutes,
     attendanceId: raw.id,
-    entryAt: raw.entryAt,
-    exitAt: raw.exitAt,
+    entryAt: raw.entryAt ?? null,
+    exitAt: raw.exitAt ?? null,
     status: raw.status,
     absent: raw.absent ?? raw.status === 'NO_ENTRY',
     earlyDepartureAuthorized: raw.earlyDepartureAuthorized,
@@ -128,12 +132,12 @@ export function mapAttendanceRow(raw: DailyAttendanceResponse | AttendanceRespon
     firstNames: firstNames ?? fallbackName.firstNames,
     lastNames: lastNames ?? fallbackName.lastNames,
     workerType: raw.workerType,
-    formalStartTime: raw.formalStartTime.slice(0, 5),
-    formalEndTime: raw.formalEndTime.slice(0, 5),
+    formalStartTime: formatTime(raw.formalStartTime),
+    formalEndTime: formatTime(raw.formalEndTime),
     toleranceMinutes: raw.toleranceMinutes,
     attendanceId,
-    entryAt: raw.entryAt,
-    exitAt: raw.exitAt,
+    entryAt: raw.entryAt ?? null,
+    exitAt: raw.exitAt ?? null,
     status: raw.status,
     earlyDepartureAuthorized: raw.earlyDepartureAuthorized,
     overtimeRequested: raw.overtimeRequested,
