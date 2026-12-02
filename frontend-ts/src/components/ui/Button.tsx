@@ -9,7 +9,10 @@ const VARIANTS: Record<Variant, string> = {
   ghost: 'border-transparent text-primary-700 hover:bg-primary-50',
   danger: 'border-error-200 bg-surface text-error-700 hover:bg-error-50',
 }
-const SIZES: Record<Size, string> = { md: 'h-[38px] px-3.5 text-body', sm: 'h-[30px] px-2.5 text-label' }
+const SIZES: Record<Size, string> = {
+  md: 'min-h-11 md:min-h-9.5 px-3.5 text-body',
+  sm: 'min-h-11 md:min-h-7.5 px-2.5 text-label',
+}
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
@@ -32,7 +35,7 @@ export function IconButton({ label, className = '', ...rest }: ButtonHTMLAttribu
       type="button"
       aria-label={label}
       title={label}
-      className={`grid size-[30px] place-items-center rounded-chip text-muted hover:bg-canvas hover:text-ink ${className}`}
+      className={`grid size-11 md:size-7.5 place-items-center rounded-chip text-muted hover:bg-canvas hover:text-ink ${className}`}
       {...rest}
     />
   )

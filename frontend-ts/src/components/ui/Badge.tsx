@@ -42,7 +42,7 @@ export type TagTone = keyof typeof TAG_TONES
 
 export function Tag({ tone, children }: { tone: TagTone; children: ReactNode }) {
   return (
-    <span className={`my-0.5 mr-1 inline-flex h-[22px] items-center whitespace-nowrap rounded-chip border px-1.5 text-[11.5px] font-semibold ${TAG_TONES[tone]}`}>
+    <span className={`my-0.5 mr-1 inline-flex h-5.5 items-center whitespace-nowrap rounded-chip border px-1.5 text-[11.5px] font-semibold ${TAG_TONES[tone]}`}>
       {children}
     </span>
   )

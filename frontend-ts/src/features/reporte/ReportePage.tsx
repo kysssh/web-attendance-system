@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Page } from '../../app/Page'
 import type { PageProps } from '../../app/types'
+import { USE_MOCKS } from '../../auth/auth-context'
 import { DayStateBadge, ReadOnlyPill, WorkerTypeBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { CintaJornada } from '../../components/ui/CintaJornada'
 import { Kpi, KpiRow, PersonCell } from '../../components/ui/Display'
-import { Input, Select } from '../../components/ui/Field'
+import { Alert, Input, Select } from '../../components/ui/Field'
 import { HideWhenMax, Panel } from '../../components/ui/Panel'
 import { RowTags } from '../../components/ui/RowTags'
 import { useToast } from '../../components/ui/toast-context'
@@ -33,7 +34,7 @@ export function ReportePage({ role, roleSwitch }: PageProps) {
   const [[from, to], setRange] = useState(PRESETS['Mes anterior'])
   const [type, setType] = useState<'ALL' | WorkerType>('ALL')
   const [mode, setMode] = useState<'resumen' | 'detalle'>('resumen')
-  const data = aggregate(from, to, type)
+  const data = USE_MOCKS ? aggregate(from, to, type) : []
   const totalDays = workdays(from, to).length
 
   const choose = (p: string) => {
@@ -53,7 +54,7 @@ export function ReportePage({ role, roleSwitch }: PageProps) {
       headExtra={
         <>
           {!canEdit(role) && <ReadOnlyPill />}
-          <Button onClick={download}>Descargar CSV</Button>
+          <Button disabled={!USE_MOCKS} onClick={download}>Descargar CSV</Button>
           <Button onClick={() => window.print()}>Imprimir</Button>
         </>
       }
@@ -67,22 +68,23 @@ export function ReportePage({ role, roleSwitch }: PageProps) {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-1.5">
-            <Input type="date" aria-label="Desde" className="w-[150px] font-mono" value={from} onChange={(e) => { setPreset(''); setRange([e.target.value, to]) }} />
+          <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
+            <Input type="date" aria-label="Desde" className="w-full font-mono sm:w-37.5" value={from} onChange={(e) => { setPreset(''); setRange([e.target.value, to]) }} />
             <span className="text-muted">a</span>
-            <Input type="date" aria-label="Hasta" className="w-[150px] font-mono" value={to} onChange={(e) => { setPreset(''); setRange([from, e.target.value]) }} />
+            <Input type="date" aria-label="Hasta" className="w-full font-mono sm:w-37.5" value={to} onChange={(e) => { setPreset(''); setRange([from, e.target.value]) }} />
           </div>
-          <Select className="w-[160px]" value={type} onChange={(e) => setType(e.target.value as 'ALL' | WorkerType)} aria-label="Tipo">
+          <Select className="w-full sm:w-40" value={type} onChange={(e) => setType(e.target.value as 'ALL' | WorkerType)} aria-label="Tipo">
             <option value="ALL">Todos los tipos</option>
             {Object.entries(WORKER_TYPES).map(([k, t]) => <option key={k} value={k}>{t.name}</option>)}
           </Select>
-          <Select className="w-[230px]" value={mode} onChange={(e) => setMode(e.target.value as 'resumen' | 'detalle')} aria-label="Vista">
+          <Select className="w-full sm:w-57.5" value={mode} onChange={(e) => setMode(e.target.value as 'resumen' | 'detalle')} aria-label="Vista">
             <option value="resumen">Resumen por colaborador</option>
             <option value="detalle">Detalle por día</option>
           </Select>
         </>
       }
     >
+      {!USE_MOCKS && <Alert tone="info">Endpoint pendiente en Sprint 2: el reporte agregado y la exportación CSV (/api/v1/reports/daily.csv) aún no están disponibles en el backend.</Alert>}
       <HideWhenMax>
         <KpiRow>
           <Kpi label="Horas trabajadas" color="bg-series-normal" value={`${hours(sum(data, 'worked'))} h`} note={`${sum(data, 'closed')} jornadas cerradas en ${totalDays} días hábiles`} />
@@ -95,7 +97,9 @@ export function ReportePage({ role, roleSwitch }: PageProps) {
         <HoursChart data={data} />
       </Panel>
       <Panel id="reporte-tabla" title={mode === 'resumen' ? 'Tabla de horas por colaborador' : 'Tabla de horas por día'} grow>
-        {mode === 'resumen' ? <SummaryTable data={data} /> : <DetailTable data={data} />}
+        <div className="w-full overflow-x-auto">
+          {mode === 'resumen' ? <SummaryTable data={data} /> : <DetailTable data={data} />}
+        </div>
       </Panel>
     </Page>
   )
@@ -164,7 +168,7 @@ function DetailTable({ data }: { data: WorkerTotals[] }) {
               <td className={tdNum}>{c ? hours(c.normalSeconds) : '—'}</td>
               <td className={tdNum}>{c ? hours(c.recognizedOvertimeSeconds) : '—'}</td>
               <td className={tdNum}>{c ? hours(c.lostSeconds) : '—'}</td>
-              <td className={`${tdWrap} min-w-[150px]`}><RowTags row={r} justification={justificationFor(r.workerId, r.date)} /></td>
+              <td className={`${tdWrap} min-w-37.5`}><RowTags row={r} justification={justificationFor(r.workerId, r.date)} /></td>
             </tr>
           )
         })}
