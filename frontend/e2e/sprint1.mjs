@@ -47,9 +47,16 @@ async function fits(width, height) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
     'Hay desbordamiento horizontal en ' + width + ' px.');
 }
+async function fitsMobileAndTablet() {
+  for (const [width, height] of [[768, 1024], [375, 812], [320, 568]]) {
+    await fits(width, height);
+  }
+  await page.setViewportSize({ width: 1440, height: 960 });
+}
 
 try {
   await page.goto(ui);
+  await fitsMobileAndTablet();
   await login('admin', password);
   if (process.argv.includes('--after-restart')) {
     const workers = await (await request('/workers')).json();
@@ -83,6 +90,7 @@ try {
     assert.equal(opened.workerId, worker.id);
     assert.equal(opened.exitAt, null);
     assert.equal(opened.calculations, null);
+    await fitsMobileAndTablet();
     const workerAuth = { user: worker.id, secret: worker.initialPassword };
     assert.equal((await request('/attendance/check-in', { method: 'POST', ...workerAuth })).status, 409);
     assert.equal((await request('/attendance/check-out', { method: 'POST', body: { attendanceId: opened.id }, ...workerAuth })).status, 403);
@@ -107,10 +115,20 @@ try {
 
     await mkdir(output, { recursive: true });
     await page.screenshot({ path: join(output, 'asistencia.png') });
-    await fits(768, 960);
+    await fits(768, 1024);
+    await fits(375, 812);
+    await fits(320, 568);
     await fits(390, 844);
     await page.screenshot({ path: join(output, 'movil.png') });
-    console.log('E2E navegador: tres categorías, horario, entrada, salida, cálculos, límites de autorización y vistas 1440 / 768 / 390 px.');
+    await button('Cerrar detalle').click();
+    await fitsMobileAndTablet();
+    await button('Trabajadores').click();
+    await fitsMobileAndTablet();
+    await button('Horario formal').click();
+    await fitsMobileAndTablet();
+    await page.reload();
+    await button('Cerrar sesión').waitFor();
+    console.log('E2E navegador: tres categorías, horario, entrada, salida, cálculos, límites de autorización, recarga de sesión y vistas 1440 / 768 / 375 / 320 px.');
   }
 } finally {
   await browser.close();
