@@ -1,586 +1,2581 @@
 {
-    "openapi":  "3.1.0",
-    "info":  {
-                 "title":  "OpenAPI definition",
-                 "version":  "v0"
-             },
-    "servers":  [
-                    {
-                        "url":  "http://127.0.0.1:8080",
-                        "description":  "Generated server url"
-                    }
-                ],
-    "security":  [
-                     {
-                         "basicAuth":  [
-
-                                       ]
-                     }
-                 ],
-    "paths":  {
-                  "/api/v1/schedule":  {
-                                           "get":  {
-                                                       "tags":  [
-                                                                    "work-schedule-controller"
-                                                                ],
-                                                       "operationId":  "findCurrent",
-                                                       "responses":  {
-                                                                         "200":  {
-                                                                                     "description":  "OK",
-                                                                                     "content":  {
-                                                                                                     "*/*":  {
-                                                                                                                 "schema":  {
-                                                                                                                                "$ref":  "#/components/schemas/ScheduleResponse"
-                                                                                                                            }
-                                                                                                             }
-                                                                                                 }
-                                                                                 }
-                                                                     }
-                                                   },
-                                           "put":  {
-                                                       "tags":  [
-                                                                    "work-schedule-controller"
-                                                                ],
-                                                       "operationId":  "update",
-                                                       "parameters":  [
-                                                                          {
-                                                                              "name":  "X-Attendance-Request",
-                                                                              "in":  "header",
-                                                                              "description":  "ProtecciÃ³n de escrituras del API desde el navegador.",
-                                                                              "required":  true,
-                                                                              "schema":  {
-                                                                                             "type":  "string",
-                                                                                             "default":  "1"
-                                                                                         }
-                                                                          }
-                                                                      ],
-                                                       "requestBody":  {
-                                                                           "content":  {
-                                                                                           "application/json":  {
-                                                                                                                    "schema":  {
-                                                                                                                                   "$ref":  "#/components/schemas/ScheduleRequest"
-                                                                                                                               }
-                                                                                                                }
-                                                                                       },
-                                                                           "required":  true
-                                                                       },
-                                                       "responses":  {
-                                                                         "200":  {
-                                                                                     "description":  "OK",
-                                                                                     "content":  {
-                                                                                                     "*/*":  {
-                                                                                                                 "schema":  {
-                                                                                                                                "$ref":  "#/components/schemas/ScheduleResponse"
-                                                                                                                            }
-                                                                                                             }
-                                                                                                 }
-                                                                                 }
-                                                                     }
-                                                   },
-                                           "post":  {
-                                                        "tags":  [
-                                                                     "work-schedule-controller"
-                                                                 ],
-                                                        "operationId":  "create",
-                                                        "parameters":  [
-                                                                           {
-                                                                               "name":  "X-Attendance-Request",
-                                                                               "in":  "header",
-                                                                               "description":  "ProtecciÃ³n de escrituras del API desde el navegador.",
-                                                                               "required":  true,
-                                                                               "schema":  {
-                                                                                              "type":  "string",
-                                                                                              "default":  "1"
-                                                                                          }
-                                                                           }
-                                                                       ],
-                                                        "requestBody":  {
-                                                                            "content":  {
-                                                                                            "application/json":  {
-                                                                                                                     "schema":  {
-                                                                                                                                    "$ref":  "#/components/schemas/ScheduleRequest"
-                                                                                                                                }
-                                                                                                                 }
-                                                                                        },
-                                                                            "required":  true
-                                                                        },
-                                                        "responses":  {
-                                                                          "200":  {
-                                                                                      "description":  "OK",
-                                                                                      "content":  {
-                                                                                                      "*/*":  {
-                                                                                                                  "schema":  {
-                                                                                                                                 "$ref":  "#/components/schemas/ScheduleResponse"
-                                                                                                                             }
-                                                                                                              }
-                                                                                                  }
-                                                                                  }
-                                                                      }
-                                                    }
-                                       },
-                  "/api/v1/workers":  {
-                                          "get":  {
-                                                      "tags":  [
-                                                                   "worker-controller"
-                                                               ],
-                                                      "operationId":  "list",
-                                                      "responses":  {
-                                                                        "200":  {
-                                                                                    "description":  "OK",
-                                                                                    "content":  {
-                                                                                                    "*/*":  {
-                                                                                                                "schema":  {
-                                                                                                                               "type":  "array",
-                                                                                                                               "items":  {
-                                                                                                                                             "$ref":  "#/components/schemas/WorkerResponse"
-                                                                                                                                         }
-                                                                                                                           }
-                                                                                                            }
-                                                                                                }
-                                                                                }
-                                                                    }
-                                                  },
-                                          "post":  {
-                                                       "tags":  [
-                                                                    "worker-controller"
-                                                                ],
-                                                       "operationId":  "register",
-                                                       "parameters":  [
-                                                                          {
-                                                                              "name":  "X-Attendance-Request",
-                                                                              "in":  "header",
-                                                                              "description":  "ProtecciÃ³n de escrituras del API desde el navegador.",
-                                                                              "required":  true,
-                                                                              "schema":  {
-                                                                                             "type":  "string",
-                                                                                             "default":  "1"
-                                                                                         }
-                                                                          }
-                                                                      ],
-                                                       "requestBody":  {
-                                                                           "content":  {
-                                                                                           "application/json":  {
-                                                                                                                    "schema":  {
-                                                                                                                                   "$ref":  "#/components/schemas/WorkerRequest"
-                                                                                                                               }
-                                                                                                                }
-                                                                                       },
-                                                                           "required":  true
-                                                                       },
-                                                       "responses":  {
-                                                                         "200":  {
-                                                                                     "description":  "OK",
-                                                                                     "content":  {
-                                                                                                     "*/*":  {
-                                                                                                                 "schema":  {
-                                                                                                                                "$ref":  "#/components/schemas/WorkerRegistrationResponse"
-                                                                                                                            }
-                                                                                                             }
-                                                                                                 }
-                                                                                 }
-                                                                     }
-                                                   }
-                                      },
-                  "/api/v1/attendance/check-out":  {
-                                                       "post":  {
-                                                                    "tags":  [
-                                                                                 "attendance-controller"
-                                                                             ],
-                                                                    "summary":  "Registrar y validar la salida como administrador",
-                                                                    "operationId":  "checkOut",
-                                                                    "parameters":  [
-                                                                                       {
-                                                                                           "name":  "X-Attendance-Request",
-                                                                                           "in":  "header",
-                                                                                           "description":  "ProtecciÃ³n de escrituras del API desde el navegador.",
-                                                                                           "required":  true,
-                                                                                           "schema":  {
-                                                                                                          "type":  "string",
-                                                                                                          "default":  "1"
-                                                                                                      }
-                                                                                       }
-                                                                                   ],
-                                                                    "requestBody":  {
-                                                                                        "content":  {
-                                                                                                        "application/json":  {
-                                                                                                                                 "schema":  {
-                                                                                                                                                "$ref":  "#/components/schemas/CheckOutRequest"
-                                                                                                                                            }
-                                                                                                                             }
-                                                                                                    },
-                                                                                        "required":  true
-                                                                                    },
-                                                                    "responses":  {
-                                                                                      "200":  {
-                                                                                                  "description":  "OK",
-                                                                                                  "content":  {
-                                                                                                                  "*/*":  {
-                                                                                                                              "schema":  {
-                                                                                                                                             "$ref":  "#/components/schemas/AttendanceResponse"
-                                                                                                                                         }
-                                                                                                                          }
-                                                                                                              }
-                                                                                              }
-                                                                                  }
-                                                                }
-                                                   },
-                  "/api/v1/attendance/check-in":  {
-                                                      "post":  {
-                                                                   "tags":  [
-                                                                                "attendance-controller"
-                                                                            ],
-                                                                   "summary":  "Registrar la entrada del trabajador autenticado",
-                                                                   "operationId":  "checkIn",
-                                                                   "parameters":  [
-                                                                                      {
-                                                                                          "name":  "X-Attendance-Request",
-                                                                                          "in":  "header",
-                                                                                          "description":  "ProtecciÃ³n de escrituras del API desde el navegador.",
-                                                                                          "required":  true,
-                                                                                          "schema":  {
-                                                                                                         "type":  "string",
-                                                                                                         "default":  "1"
-                                                                                                     }
-                                                                                      }
-                                                                                  ],
-                                                                   "responses":  {
-                                                                                     "201":  {
-                                                                                                 "description":  "Created",
-                                                                                                 "content":  {
-                                                                                                                 "*/*":  {
-                                                                                                                             "schema":  {
-                                                                                                                                            "$ref":  "#/components/schemas/AttendanceResponse"
-                                                                                                                                        }
-                                                                                                                         }
-                                                                                                             }
-                                                                                             }
-                                                                                 }
-                                                               }
-                                                  },
-                  "/api/v1/workers/{id}":  {
-                                               "get":  {
-                                                           "tags":  [
-                                                                        "worker-controller"
-                                                                    ],
-                                                           "operationId":  "find",
-                                                           "parameters":  [
-                                                                              {
-                                                                                  "name":  "id",
-                                                                                  "in":  "path",
-                                                                                  "required":  true,
-                                                                                  "schema":  {
-                                                                                                 "type":  "string",
-                                                                                                 "format":  "uuid"
-                                                                                             }
-                                                                              }
-                                                                          ],
-                                                           "responses":  {
-                                                                             "200":  {
-                                                                                         "description":  "OK",
-                                                                                         "content":  {
-                                                                                                         "*/*":  {
-                                                                                                                     "schema":  {
-                                                                                                                                    "$ref":  "#/components/schemas/WorkerResponse"
-                                                                                                                                }
-                                                                                                                 }
-                                                                                                     }
-                                                                                     }
-                                                                         }
-                                                       }
-                                           },
-                  "/api/v1/session":  {
-                                          "get":  {
-                                                      "tags":  [
-                                                                   "session-controller"
-                                                               ],
-                                                      "operationId":  "session",
-                                                      "responses":  {
-                                                                        "200":  {
-                                                                                    "description":  "OK",
-                                                                                    "content":  {
-                                                                                                    "*/*":  {
-                                                                                                                "schema":  {
-                                                                                                                               "$ref":  "#/components/schemas/SessionResponse"
-                                                                                                                           }
-                                                                                                            }
-                                                                                                }
-                                                                                }
-                                                                    }
-                                                  }
-                                      },
-                  "/api/v1/attendance":  {
-                                             "get":  {
-                                                         "tags":  [
-                                                                      "attendance-controller"
-                                                                  ],
-                                                         "summary":  "Consultar el historial de asistencia como administrador",
-                                                         "operationId":  "list_1",
-                                                         "responses":  {
-                                                                           "200":  {
-                                                                                       "description":  "OK",
-                                                                                       "content":  {
-                                                                                                       "*/*":  {
-                                                                                                                   "schema":  {
-                                                                                                                                  "type":  "array",
-                                                                                                                                  "items":  {
-                                                                                                                                                "$ref":  "#/components/schemas/AttendanceResponse"
-                                                                                                                                            }
-                                                                                                                              }
-                                                                                                               }
-                                                                                                   }
-                                                                                   }
-                                                                       }
-                                                     }
-                                         },
-                  "/api/v1/attendance/{id}":  {
-                                                  "get":  {
-                                                              "tags":  [
-                                                                           "attendance-controller"
-                                                                       ],
-                                                              "summary":  "Consultar una asistencia y sus cÃ¡lculos como administrador",
-                                                              "operationId":  "find_1",
-                                                              "parameters":  [
-                                                                                 {
-                                                                                     "name":  "id",
-                                                                                     "in":  "path",
-                                                                                     "required":  true,
-                                                                                     "schema":  {
-                                                                                                    "type":  "string",
-                                                                                                    "format":  "uuid"
-                                                                                                }
-                                                                                 }
-                                                                             ],
-                                                              "responses":  {
-                                                                                "200":  {
-                                                                                            "description":  "OK",
-                                                                                            "content":  {
-                                                                                                            "*/*":  {
-                                                                                                                        "schema":  {
-                                                                                                                                       "$ref":  "#/components/schemas/AttendanceResponse"
-                                                                                                                                   }
-                                                                                                                    }
-                                                                                                        }
-                                                                                        }
-                                                                            }
-                                                          }
-                                              }
-              },
-    "components":  {
-                       "schemas":  {
-                                       "ScheduleRequest":  {
-                                                               "type":  "object",
-                                                               "properties":  {
-                                                                                  "startTime":  {
-                                                                                                    "type":  "string",
-                                                                                                    "pattern":  "(?:[01][0-9]|2[0-3]):[0-5][0-9]"
-                                                                                                },
-                                                                                  "endTime":  {
-                                                                                                  "type":  "string",
-                                                                                                  "pattern":  "(?:[01][0-9]|2[0-3]):[0-5][0-9]"
-                                                                                              }
-                                                                              },
-                                                               "required":  [
-                                                                                "endTime",
-                                                                                "startTime"
-                                                                            ]
-                                                           },
-                                       "ScheduleResponse":  {
-                                                                "type":  "object",
-                                                                "properties":  {
-                                                                                   "startTime":  {
-                                                                                                     "type":  "string"
-                                                                                                 },
-                                                                                   "endTime":  {
-                                                                                                   "type":  "string"
-                                                                                               }
-                                                                               }
-                                                            },
-                                       "WorkerRequest":  {
-                                                             "type":  "object",
-                                                             "properties":  {
-                                                                                "name":  {
-                                                                                             "type":  "string",
-                                                                                             "maxLength":  120,
-                                                                                             "minLength":  0
-                                                                                         },
-                                                                                "type":  {
-                                                                                             "type":  "string",
-                                                                                             "enum":  [
-                                                                                                          "ADMINISTRATIVE",
-                                                                                                          "TEACHER",
-                                                                                                          "LABORER"
-                                                                                                      ]
-                                                                                         }
-                                                                            },
-                                                             "required":  [
-                                                                              "name",
-                                                                              "type"
-                                                                          ]
-                                                         },
-                                       "WorkerRegistrationResponse":  {
-                                                                          "type":  "object",
-                                                                          "properties":  {
-                                                                                             "id":  {
-                                                                                                        "type":  "string",
-                                                                                                        "format":  "uuid"
-                                                                                                    },
-                                                                                             "name":  {
-                                                                                                          "type":  "string"
-                                                                                                      },
-                                                                                             "type":  {
-                                                                                                          "type":  "string",
-                                                                                                          "enum":  [
-                                                                                                                       "ADMINISTRATIVE",
-                                                                                                                       "TEACHER",
-                                                                                                                       "LABORER"
-                                                                                                                   ]
-                                                                                                      },
-                                                                                             "initialPassword":  {
-                                                                                                                     "type":  "string"
-                                                                                                                 }
-                                                                                         }
-                                                                      },
-                                       "CheckOutRequest":  {
-                                                               "type":  "object",
-                                                               "properties":  {
-                                                                                  "attendanceId":  {
-                                                                                                       "type":  "string",
-                                                                                                       "format":  "uuid"
-                                                                                                   }
-                                                                              }
-                                                           },
-                                       "AttendanceResponse":  {
-                                                                  "type":  "object",
-                                                                  "properties":  {
-                                                                                     "id":  {
-                                                                                                "type":  "string",
-                                                                                                "format":  "uuid"
-                                                                                            },
-                                                                                     "workerId":  {
-                                                                                                      "type":  "string",
-                                                                                                      "format":  "uuid"
-                                                                                                  },
-                                                                                     "workerType":  {
-                                                                                                        "type":  "string",
-                                                                                                        "enum":  [
-                                                                                                                     "ADMINISTRATIVE",
-                                                                                                                     "TEACHER",
-                                                                                                                     "LABORER"
-                                                                                                                 ]
-                                                                                                    },
-                                                                                     "formalStartTime":  {
-                                                                                                             "type":  "string"
-                                                                                                         },
-                                                                                     "formalEndTime":  {
-                                                                                                           "type":  "string"
-                                                                                                       },
-                                                                                     "entryAt":  {
-                                                                                                     "type":  "string",
-                                                                                                     "format":  "date-time"
-                                                                                                 },
-                                                                                     "exitAt":  {
-                                                                                                    "type":  "string",
-                                                                                                    "format":  "date-time"
-                                                                                                },
-                                                                                     "calculations":  {
-                                                                                                          "$ref":  "#/components/schemas/Calculations",
-                                                                                                          "description":  "Resultado de la asistencia cerrada. Null si continÃºa abierta."
-                                                                                                      }
-                                                                                 }
-                                                              },
-                                       "Calculations":  {
-                                                            "type":  "object",
-                                                            "properties":  {
-                                                                               "presenceSeconds":  {
-                                                                                                       "type":  "integer",
-                                                                                                       "format":  "int64"
-                                                                                                   },
-                                                                               "computableSeconds":  {
-                                                                                                         "type":  "integer",
-                                                                                                         "format":  "int64"
-                                                                                                     },
-                                                                               "lunchDeductionSeconds":  {
-                                                                                                             "type":  "integer",
-                                                                                                             "format":  "int64"
-                                                                                                         },
-                                                                               "lunchStatus":  {
-                                                                                                   "type":  "string",
-                                                                                                   "enum":  [
-                                                                                                                "APPLIED",
-                                                                                                                "PROVISIONAL_PARTIAL",
-                                                                                                                "PROVISIONAL_REMAINDER",
-                                                                                                                "ALREADY_APPLIED"
-                                                                                                            ]
-                                                                                               },
-                                                                               "earlyDepartureSeconds":  {
-                                                                                                             "type":  "integer",
-                                                                                                             "format":  "int64"
-                                                                                                         },
-                                                                               "potentialOvertimeSeconds":  {
-                                                                                                                "type":  "integer",
-                                                                                                                "format":  "int64"
-                                                                                                            },
-                                                                               "recognizedOvertimeSeconds":  {
-                                                                                                                 "type":  "integer",
-                                                                                                                 "format":  "int64",
-                                                                                                                 "description":  "Segundos reconocidos. Null cuando la polÃ­tica estÃ¡ pendiente."
-                                                                                                             },
-                                                                               "overtimeStatus":  {
-                                                                                                      "type":  "string",
-                                                                                                      "enum":  [
-                                                                                                                   "BELOW_THRESHOLD",
-                                                                                                                   "PENDING_APPROVAL",
-                                                                                                                   "PROVISIONAL"
-                                                                                                               ]
-                                                                                                  },
-                                                                               "overtimePolicy":  {
-                                                                                                      "type":  "string",
-                                                                                                      "enum":  [
-                                                                                                                   "PENDING",
-                                                                                                                   "FULL",
-                                                                                                                   "EXCESS",
-                                                                                                                   "ACTA"
-                                                                                                               ]
-                                                                                                  }
-                                                                           }
-                                                        },
-                                       "WorkerResponse":  {
-                                                              "type":  "object",
-                                                              "properties":  {
-                                                                                 "id":  {
-                                                                                            "type":  "string",
-                                                                                            "format":  "uuid"
-                                                                                        },
-                                                                                 "name":  {
-                                                                                              "type":  "string"
-                                                                                          },
-                                                                                 "type":  {
-                                                                                              "type":  "string",
-                                                                                              "enum":  [
-                                                                                                           "ADMINISTRATIVE",
-                                                                                                           "TEACHER",
-                                                                                                           "LABORER"
-                                                                                                       ]
-                                                                                          }
-                                                                             }
-                                                          },
-                                       "SessionResponse":  {
-                                                               "type":  "object",
-                                                               "properties":  {
-                                                                                  "username":  {
-                                                                                                   "type":  "string"
-                                                                                               },
-                                                                                  "role":  {
-                                                                                               "type":  "string"
-                                                                                           }
-                                                                              }
-                                                           }
-                                   },
-                       "securitySchemes":  {
-                                               "basicAuth":  {
-                                                                 "type":  "http",
-                                                                 "scheme":  "basic"
-                                                             }
-                                           }
-                   }
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sistema Web de Control de Asistencia",
+    "description": "Autenticación HTTP Basic con cuentas persistentes. Usa HTTPS en despliegues remotos.",
+    "version": "1.0"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "security": [
+    {
+      "basicAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v1/workers/{id}": {
+      "get": {
+        "tags": [
+          "worker-controller"
+        ],
+        "summary": "Consultar una ficha por UUID",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "find",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkerResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "HUMAN_RESOURCES"
+        ]
+      },
+      "put": {
+        "tags": [
+          "worker-controller"
+        ],
+        "summary": "Editar la ficha o cambiar su estado conservando el UUID",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkerResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/workers/{id}/schedule": {
+      "get": {
+        "tags": [
+          "work-schedule-controller"
+        ],
+        "summary": "Consultar el horario vigente en la fecha operativa",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "current",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "HUMAN_RESOURCES"
+        ]
+      },
+      "put": {
+        "tags": [
+          "work-schedule-controller"
+        ],
+        "summary": "Asignar una versión individual con vigencia desde hoy o desde una fecha futura",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "assign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/workers": {
+      "get": {
+        "tags": [
+          "worker-controller"
+        ],
+        "summary": "Listar las fichas activas e inactivas",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "list",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkerResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "HUMAN_RESOURCES"
+        ]
+      },
+      "post": {
+        "tags": [
+          "worker-controller"
+        ],
+        "summary": "Registrar un laborador y generar su UUID",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "register",
+        "parameters": [
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Ficha registrada",
+            "headers": {
+              "Location": {
+                "description": "Ruta de la ficha",
+                "style": "simple",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkerResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "tags": [
+          "user-controller"
+        ],
+        "summary": "Listar cuentas activas e inactivas",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "list_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      },
+      "post": {
+        "tags": [
+          "user-controller"
+        ],
+        "summary": "Crear una cuenta con rol y vínculo laboral opcional según el rol",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "create",
+        "parameters": [
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Cuenta creada",
+            "headers": {
+              "Location": {
+                "style": "simple",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/attendance/check-out": {
+      "post": {
+        "tags": [
+          "attendance-controller"
+        ],
+        "summary": "Cerrar una asistencia y calcular la jornada",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "checkOut",
+        "parameters": [
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckOutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/attendance/check-in": {
+      "post": {
+        "tags": [
+          "attendance-controller"
+        ],
+        "summary": "Registrar una entrada administrativa con el horario individual",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "checkIn",
+        "parameters": [
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/users/{id}/status": {
+      "patch": {
+        "tags": [
+          "user-controller"
+        ],
+        "summary": "Activar o desactivar una cuenta conservando al menos un administrador activo",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "status",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/users/{id}/password": {
+      "patch": {
+        "tags": [
+          "user-controller"
+        ],
+        "summary": "Cambiar la contraseña de una cuenta",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "password",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/attendance/{id}/marks": {
+      "patch": {
+        "tags": [
+          "attendance-controller"
+        ],
+        "summary": "Corregir una marca, registrar el motivo y recalcular con el horario histórico",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "correct",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Attendance-Request",
+            "in": "header",
+            "description": "Cabecera de protección de escrituras.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "1",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual o con datos existentes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/workers/{id}/schedule/history": {
+      "get": {
+        "tags": [
+          "work-schedule-controller"
+        ],
+        "summary": "Consultar versiones anteriores, actuales, futuras y sustituidas",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "history",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
+    "/api/v1/users/{id}": {
+      "get": {
+        "tags": [
+          "user-controller"
+        ],
+        "summary": "Consultar una cuenta por UUID",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR.",
+        "operationId": "find_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR"
+        ]
+      }
+    },
+    "/api/v1/session": {
+      "get": {
+        "tags": [
+          "session-controller"
+        ],
+        "summary": "Verificar las credenciales y devolver la identidad, el rol y la ficha vinculada",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, WORKER, HUMAN_RESOURCES.",
+        "operationId": "session",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "WORKER",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
+    "/api/v1/reports/daily": {
+      "get": {
+        "tags": [
+          "daily-report-controller"
+        ],
+        "summary": "Consultar el reporte diario con totales de asistencias cerradas y calculables",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "json",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
+    "/api/v1/reports/daily.csv": {
+      "get": {
+        "tags": [
+          "daily-report-controller"
+        ],
+        "summary": "Descargar el mismo reporte en CSV UTF-8 con BOM y separador punto y coma",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "csv",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reporte descargable",
+            "headers": {
+              "Content-Disposition": {
+                "description": "Nombre de descarga",
+                "style": "simple",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "personal-controller"
+        ],
+        "summary": "Consultar la ficha vinculada a la cuenta WORKER",
+        "description": "Roles permitidos en esta operación. WORKER.",
+        "operationId": "profile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkerResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "WORKER"
+        ]
+      }
+    },
+    "/api/v1/me/schedule": {
+      "get": {
+        "tags": [
+          "personal-controller"
+        ],
+        "summary": "Consultar el horario vigente de la ficha vinculada",
+        "description": "Roles permitidos en esta operación. WORKER.",
+        "operationId": "schedule",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "WORKER"
+        ]
+      }
+    },
+    "/api/v1/me/attendance": {
+      "get": {
+        "tags": [
+          "personal-controller"
+        ],
+        "summary": "Consultar solo las asistencias propias en un intervalo inclusivo de hasta 90 días",
+        "description": "Roles permitidos en esta operación. WORKER.",
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AttendanceResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "WORKER"
+        ]
+      }
+    },
+    "/api/v1/me/attendance/{id}": {
+      "get": {
+        "tags": [
+          "personal-controller"
+        ],
+        "summary": "Consultar una asistencia propia por UUID; 404 para identificadores ajenos",
+        "description": "Roles permitidos en esta operación. WORKER.",
+        "operationId": "attendance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "WORKER"
+        ]
+      }
+    },
+    "/api/v1/attendance": {
+      "get": {
+        "tags": [
+          "attendance-controller"
+        ],
+        "summary": "Consultar una fila por laborador activo en la fecha o con marcaciones",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "day",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DailyAttendanceResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    },
+    "/api/v1/attendance/{id}": {
+      "get": {
+        "tags": [
+          "attendance-controller"
+        ],
+        "summary": "Consultar una asistencia, sus cálculos y sus correcciones",
+        "description": "Roles permitidos en esta operación. ADMINISTRATOR, HUMAN_RESOURCES.",
+        "operationId": "find_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo, formato o parámetro inválido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso solicitado inexistente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas, ausentes o cuenta desactivada.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acceso denegado o cabecera de escritura ausente.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceProblem"
+                }
+              }
+            }
+          }
+        },
+        "x-allowed-roles": [
+          "ADMINISTRATOR",
+          "HUMAN_RESOURCES"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "WorkerRequest": {
+        "type": "object",
+        "properties": {
+          "firstNames": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "lastNames": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ADMINISTRATIVE",
+              "TEACHER",
+              "LABORER"
+            ]
+          },
+          "dni": {
+            "type": "string",
+            "pattern": "^[0-9]{8}$"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Por defecto true al crear. Si se omite al editar, conserva el estado."
+          }
+        },
+        "required": [
+          "firstNames",
+          "lastNames",
+          "type"
+        ]
+      },
+      "WorkerResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstNames": {
+            "type": "string"
+          },
+          "lastNames": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ADMINISTRATIVE",
+              "TEACHER",
+              "LABORER"
+            ]
+          },
+          "dni": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "legacyName": {
+            "type": "string",
+            "description": "Nombre original conservado de una ficha migrada."
+          }
+        }
+      },
+      "ScheduleRequest": {
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "endTime": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "toleranceMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "maximum": 1439,
+            "minimum": 0
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "effectiveFrom",
+          "endTime",
+          "startTime",
+          "toleranceMinutes"
+        ]
+      },
+      "ScheduleResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startTime": {
+            "type": "string"
+          },
+          "endTime": {
+            "type": "string"
+          },
+          "toleranceMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "superseded": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UserRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 0
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "maxLength": 72,
+            "minLength": 12,
+            "writeOnly": true
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMINISTRATOR",
+              "WORKER",
+              "HUMAN_RESOURCES"
+            ]
+          },
+          "workerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Obligatorio para WORKER. Un mismo laborador puede vincularse a una sola cuenta."
+          }
+        },
+        "required": [
+          "password",
+          "role",
+          "username"
+        ]
+      },
+      "UserResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMINISTRATOR",
+              "WORKER",
+              "HUMAN_RESOURCES"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "workerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CheckOutRequest": {
+        "type": "object",
+        "properties": {
+          "attendanceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "description": "HH:mm en la fecha original. Obligatorio si ya cambió el día.",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "earlyDepartureAuthorized": {
+            "type": "boolean",
+            "default": false
+          },
+          "overtimeRequested": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "attendanceId"
+        ]
+      },
+      "AttendanceResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workerType": {
+            "type": "string",
+            "enum": [
+              "ADMINISTRATIVE",
+              "TEACHER",
+              "LABORER"
+            ]
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "scheduleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "formalStartTime": {
+            "type": "string"
+          },
+          "formalEndTime": {
+            "type": "string"
+          },
+          "toleranceMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "entryAt": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "exitAt": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NO_ENTRY",
+              "OPEN",
+              "CLOSED"
+            ]
+          },
+          "earlyDepartureAuthorized": {
+            "type": "boolean"
+          },
+          "overtimeRequested": {
+            "type": "boolean"
+          },
+          "corrected": {
+            "type": "boolean"
+          },
+          "corrections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorrectionResponse"
+            }
+          },
+          "calculations": {
+            "$ref": "#/components/schemas/CalculationResponse",
+            "description": "Cálculos de una asistencia cerrada. Nulo mientras esté abierta."
+          }
+        }
+      },
+      "CalculationResponse": {
+        "type": "object",
+        "properties": {
+          "presenceSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workedSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "normalSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lunchDeductionSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lateSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lostSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unworkedAuthorizedSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "potentialOvertimeSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recognizedOvertimeSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CorrectionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "ENTRY",
+              "EXIT"
+            ]
+          },
+          "previousDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "previousAt": {
+            "type": "string"
+          },
+          "newDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "newAt": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "correctedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "correctedBy": {
+            "type": "string",
+            "description": "Usuario registrado en la corrección. Se omite su valor en la vista personal."
+          },
+          "correctedByUserId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID del actor en la vista general, nulo en correcciones anteriores a V7."
+          }
+        }
+      },
+      "CheckInRequest": {
+        "type": "object",
+        "properties": {
+          "workerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "description": "HH:mm en la fecha operativa. Si se omite se usa el reloj del servidor.",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          }
+        },
+        "required": [
+          "workerId"
+        ]
+      },
+      "StatusRequest": {
+        "type": "object",
+        "properties": {
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "active"
+        ]
+      },
+      "PasswordRequest": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "format": "password",
+            "maxLength": 72,
+            "minLength": 12,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
+      "CorrectionRequest": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "ENTRY",
+              "EXIT"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "at",
+          "field",
+          "reason"
+        ]
+      },
+      "SessionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ADMINISTRATOR",
+              "WORKER",
+              "HUMAN_RESOURCES"
+            ]
+          },
+          "workerId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "DailyAttendanceResponse": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "workerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstNames": {
+            "type": "string"
+          },
+          "lastNames": {
+            "type": "string"
+          },
+          "legacyName": {
+            "type": "string"
+          },
+          "workerType": {
+            "type": "string",
+            "enum": [
+              "ADMINISTRATIVE",
+              "TEACHER",
+              "LABORER"
+            ]
+          },
+          "scheduleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "formalStartTime": {
+            "type": "string"
+          },
+          "formalEndTime": {
+            "type": "string"
+          },
+          "toleranceMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attendanceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attendanceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "entryAt": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "exitAt": {
+            "type": "string",
+            "pattern": "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NO_ENTRY",
+              "OPEN",
+              "CLOSED"
+            ]
+          },
+          "earlyDepartureAuthorized": {
+            "type": "boolean"
+          },
+          "overtimeRequested": {
+            "type": "boolean"
+          },
+          "corrected": {
+            "type": "boolean"
+          },
+          "requiresReview": {
+            "type": "boolean",
+            "description": "Indica que la jornada heredada tiene varios intervalos y requiere revisión."
+          },
+          "calculations": {
+            "$ref": "#/components/schemas/CalculationResponse",
+            "description": "Nulo en jornadas abiertas, sin entrada o con varios intervalos heredados."
+          }
+        }
+      },
+      "DailyReportResponse": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyAttendanceResponse"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CalculationResponse"
+          },
+          "finalizedRows": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingRows": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AttendanceProblem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "basicAuth": {
+        "type": "http",
+        "scheme": "basic"
+      }
+    }
+  }
 }

@@ -1,46 +1,77 @@
 package webattendance.calculation.domain;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
-
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import webattendance.attendance.domain.AttendanceRecord;
 import webattendance.schedule.domain.WorkSchedule;
 import webattendance.worker.domain.WorkerType;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 class AttendanceCalculatorTest {
-
     private static final LocalDate DAY = LocalDate.of(2026, 4, 15);
     private static final WorkSchedule SHIFT = new WorkSchedule(LocalTime.of(8, 0), LocalTime.of(17, 0));
     private final AttendanceCalculator calculator = new AttendanceCalculator(
-            new EarlyDepartureCalculator(), new OvertimeCalculator(OvertimeCalculator.Recognition.FULL), new LunchPolicy());
+            new EarlyDepartureCalculator(), new LateArrivalCalculator(), new OvertimeCalculator());
 
     @Test
-    void keepsEarlyDepartureIndependentOfTheProvisionalLunchAndOvertime() {
-        var marks = new AttendanceRecord(UUID.randomUUID(), DAY.atTime(8, 0)).withExit(DAY.atTime(16, 0));
-        var totals = calculator.calculate(WorkerType.ADMINISTRATIVE, SHIFT, marks, Duration.ofMinutes(45));
+    void calculatesTheAcceptanceCaseWithoutCountingExtraAsNormalTime() {
+        var totals = calculator.calculate(WorkerType.ADMINISTRATIVE, SHIFT, marks("08:30", "17:40"),
+                Duration.ofMinutes(45), false, true);
 
-        assertEquals(Duration.ofHours(8), totals.presence());
-        assertEquals(Duration.ofMinutes(435), totals.computable());
-        assertEquals(Duration.ofHours(1), totals.earlyDeparture());
-        assertEquals(Duration.ZERO, totals.overtime().potential());
-        assertEquals(LunchPolicy.Status.PROVISIONAL_PARTIAL, totals.lunchStatus());
+        assertEquals(Duration.ofMinutes(550), totals.presence());
+        assertEquals(Duration.ofMinutes(505), totals.worked());
+        assertEquals(Duration.ofMinutes(465), totals.normal());
+        assertEquals(Duration.ofMinutes(30), totals.late());
+        assertEquals(Duration.ofMinutes(30), totals.lost());
+        assertEquals(Duration.ofMinutes(40), totals.potentialOvertime());
+        assertEquals(Duration.ZERO, totals.recognizedOvertime());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false,96,0", "true,6,90"})
+    void separatesAuthorizedEarlyDepartureFromLossAndPreservesLateArrival(boolean authorized, int lost,
+                                                                          int authorizedMinutes) {
+        var shift = new WorkSchedule(SHIFT.startTime(), SHIFT.endTime(), 5);
+        var totals = calculator.calculate(WorkerType.ADMINISTRATIVE, shift, marks("08:06", "15:30"),
+                Duration.ofMinutes(45), authorized, false);
+
+        assertEquals(Duration.ofMinutes(399), totals.worked());
+        assertEquals(Duration.ofMinutes(399), totals.normal());
+        assertEquals(Duration.ofMinutes(6), totals.late());
+        assertEquals(Duration.ofMinutes(lost), totals.lost());
+        assertEquals(Duration.ofMinutes(authorizedMinutes), totals.unworkedAuthorized());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"07:58,0", "08:04,0", "08:05,0", "08:06,6"})
+    void toleratesTheInclusiveBoundaryWithoutAddingTimeWorked(String entry, int lateMinutes) {
+        var shift = new WorkSchedule(SHIFT.startTime(), SHIFT.endTime(), 5);
+        var marks = marks(entry, "17:00");
+        var totals = calculator.calculate(WorkerType.TEACHER, shift, marks, Duration.ofMinutes(45), false, false);
+
+        assertEquals(Duration.ofMinutes(lateMinutes), totals.late());
+        assertEquals(Duration.between(marks.entryAt(), marks.exitAt().orElseThrow()).minusMinutes(45), totals.worked());
     }
 
     @Test
-    void calculatesFullShiftLunchAndEligibleOvertimeSeparately() {
-        var marks = new AttendanceRecord(UUID.randomUUID(), DAY.atTime(8, 0)).withExit(DAY.atTime(19, 0));
-        var totals = calculator.calculate(WorkerType.ADMINISTRATIVE, SHIFT, marks, Duration.ofMinutes(45));
+    void usesTheIndividualEndAndDoesNotOffsetOvertimeAgainstLoss() {
+        var personal = new WorkSchedule(LocalTime.of(9, 0), LocalTime.of(18, 0), 5);
+        var totals = calculator.calculate(WorkerType.LABORER, personal, marks("09:40", "21:00"),
+                Duration.ofMinutes(45), false, true);
 
-        assertEquals(Duration.ofHours(11), totals.presence());
-        assertEquals(Duration.ofMinutes(615), totals.computable());
-        assertEquals(Duration.ZERO, totals.earlyDeparture());
-        assertEquals(Duration.ofHours(2), totals.overtime().recognized());
-        assertEquals(LunchPolicy.Status.APPLIED, totals.lunchStatus());
+        assertEquals(Duration.ofMinutes(40), totals.lost());
+        assertEquals(Duration.ofHours(3), totals.recognizedOvertime());
+    }
+
+    private AttendanceRecord marks(String entry, String exit) {
+        return new AttendanceRecord(UUID.randomUUID(), DAY.atTime(LocalTime.parse(entry)))
+                .withExit(DAY.atTime(LocalTime.parse(exit)));
     }
 }

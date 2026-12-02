@@ -2,13 +2,12 @@ package webattendance.attendance.infrastructure.persistence;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-
 import webattendance.attendance.domain.Attendance;
 import webattendance.attendance.domain.AttendanceRepository;
 
@@ -16,16 +15,9 @@ import webattendance.attendance.domain.AttendanceRepository;
 class JpaAttendanceAdapter implements AttendanceRepository {
 
     private final AttendanceJpaRepository rows;
-    private final JdbcTemplate jdbc;
 
-    JpaAttendanceAdapter(AttendanceJpaRepository rows, JdbcTemplate jdbc) {
+    JpaAttendanceAdapter(AttendanceJpaRepository rows) {
         this.rows = rows;
-        this.jdbc = jdbc;
-    }
-
-    @Override
-    public void lockWorker(UUID workerId) {
-        jdbc.queryForObject("select id from workers where id = ? for update", UUID.class, workerId);
     }
 
     @Override
@@ -39,13 +31,30 @@ class JpaAttendanceAdapter implements AttendanceRepository {
     }
 
     @Override
-    public Optional<Attendance> latestForWorker(UUID workerId) {
-        return rows.findFirstByWorkerIdOrderByEntryAtDesc(workerId).map(AttendanceRow::toDomain);
+    public Optional<Attendance> findForWorker(UUID id, UUID workerId) {
+        return rows.findByIdAndWorkerId(id, workerId).map(AttendanceRow::toDomain);
     }
 
     @Override
-    public Duration lunchDeductedForWorker(UUID workerId, LocalDate entryDate) {
-        Long seconds = rows.sumLunchDeduction(workerId, entryDate.atStartOfDay(), entryDate.plusDays(1).atStartOfDay());
+    public boolean hasOpen(UUID workerId) {
+        return rows.existsByWorkerIdAndExitAtIsNull(workerId);
+    }
+
+    @Override
+    public boolean hasEntryOn(UUID workerId, LocalDate date) {
+        return rows.existsByWorkerIdAndEntryAtGreaterThanEqualAndEntryAtLessThan(workerId,
+                date.atStartOfDay(), date.plusDays(1).atStartOfDay());
+    }
+
+    @Override
+    public boolean overlaps(UUID workerId, UUID excludedId, LocalDateTime entry, LocalDateTime end) {
+        return rows.overlaps(workerId, excludedId, entry, end);
+    }
+
+    @Override
+    public Duration lunchDeductedForWorker(UUID workerId, LocalDate entryDate, UUID excludedId) {
+        Long seconds = rows.sumLunchDeduction(workerId, excludedId, entryDate.atStartOfDay(),
+                entryDate.plusDays(1).atStartOfDay());
         return seconds == null ? Duration.ZERO : Duration.ofSeconds(seconds);
     }
 
@@ -55,7 +64,15 @@ class JpaAttendanceAdapter implements AttendanceRepository {
     }
 
     @Override
-    public List<Attendance> list() {
-        return rows.findAllByOrderByEntryAtDescIdAsc().stream().map(AttendanceRow::toDomain).toList();
+    public List<Attendance> listOn(LocalDate date) {
+        return rows.findByEntryAtGreaterThanEqualAndEntryAtLessThanOrderByEntryAtAscIdAsc(
+                date.atStartOfDay(), date.plusDays(1).atStartOfDay()).stream().map(AttendanceRow::toDomain).toList();
+    }
+
+    @Override
+    public List<Attendance> listForWorker(UUID workerId, LocalDate from, LocalDate through) {
+        return rows.findByWorkerIdAndEntryAtGreaterThanEqualAndEntryAtLessThanOrderByEntryAtDescIdAsc(
+                workerId, from.atStartOfDay(), through.plusDays(1).atStartOfDay()).stream()
+                .map(AttendanceRow::toDomain).toList();
     }
 }

@@ -1,45 +1,71 @@
 package webattendance.worker.infrastructure;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
-import webattendance.worker.application.WorkerCredentialLookup;
 import webattendance.worker.application.WorkerRepository;
 import webattendance.worker.domain.Worker;
 
 @Repository
-@Transactional(readOnly = true)
-public class JpaWorkerAdapter implements WorkerRepository, WorkerCredentialLookup {
+class JpaWorkerAdapter implements WorkerRepository {
     private final EntityManager entityManager;
-    private final WorkerJpaRepository repository;
+    private final WorkerJpaRepository rows;
+    private final JdbcTemplate jdbc;
 
-    public JpaWorkerAdapter(EntityManager entityManager, WorkerJpaRepository repository) {
+    JpaWorkerAdapter(EntityManager entityManager, WorkerJpaRepository rows, JdbcTemplate jdbc) {
         this.entityManager = entityManager;
-        this.repository = repository;
+        this.rows = rows;
+        this.jdbc = jdbc;
     }
 
     @Override
-    @Transactional
-    public void create(Worker worker, String passwordHash) {
-        entityManager.persist(new WorkerRow(worker, passwordHash));
+    public void create(Worker worker) {
+        entityManager.persist(new WorkerRow(worker));
+        entityManager.flush();
+    }
+
+    @Override
+    public void update(Worker worker) {
+        entityManager.merge(new WorkerRow(worker));
+        entityManager.flush();
+    }
+
+    @Override
+    public Optional<Worker> lock(UUID id) {
+        return rows.lock(id).map(WorkerRow::toDomain);
     }
 
     @Override
     public Optional<Worker> find(UUID id) {
-        return repository.findById(id).map(WorkerRow::toDomain);
+        return rows.findById(id).map(WorkerRow::toDomain);
     }
 
     @Override
     public List<Worker> list() {
-        return repository.findAllByOrderByNameAscIdAsc().stream().map(WorkerRow::toDomain).toList();
+        return rows.list().stream().map(WorkerRow::toDomain).toList();
     }
 
     @Override
-    public Optional<String> findPasswordHash(UUID workerId) {
-        return repository.findPasswordHash(workerId);
+    public List<Worker> findAll(Collection<UUID> ids) {
+        return rows.findAllById(ids).stream().map(WorkerRow::toDomain).toList();
+    }
+
+    @Override
+    public List<Worker> listActiveOn(LocalDate date) {
+        return rows.listActiveOn(date).stream().map(WorkerRow::toDomain).toList();
+    }
+
+    @Override
+    public void recordActivity(UUID id, LocalDate effectiveFrom, boolean active) {
+        jdbc.update("""
+                insert into worker_activity (worker_id, effective_from, active) values (?, ?, ?)
+                on conflict (worker_id, effective_from) do update set active = excluded.active
+                """, id, effectiveFrom, active);
     }
 }

@@ -1,35 +1,52 @@
 package webattendance.worker.application;
 
-import java.security.SecureRandom;
-import java.util.Base64;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import webattendance.worker.domain.Worker;
 import webattendance.worker.domain.WorkerType;
 
-/** Coordina el registro y la búsqueda de trabajadores. */
 @Service
+@Transactional(readOnly = true)
 public class WorkerService {
     private final WorkerRepository repository;
-    private final PasswordEncoder passwordEncoder;
-    private final SecureRandom random = new SecureRandom();
+    private final Clock clock;
 
-    public WorkerService(WorkerRepository repository, PasswordEncoder passwordEncoder) {
+    public WorkerService(WorkerRepository repository, Clock clock) {
         this.repository = repository;
-        this.passwordEncoder = passwordEncoder;
+        this.clock = clock;
     }
 
-    public Registration register(String name, WorkerType type) {
-        var worker = new Worker(UUID.randomUUID(), name.strip(), type);
-        var passwordBytes = new byte[24];
-        random.nextBytes(passwordBytes);
-        String initialPassword = Base64.getUrlEncoder().withoutPadding().encodeToString(passwordBytes);
-        repository.create(worker, passwordEncoder.encode(initialPassword));
-        return new Registration(worker, initialPassword);
+    @Transactional
+    public Worker register(String firstNames, String lastNames, WorkerType type, String dni, Boolean active) {
+        var worker = new Worker(UUID.randomUUID(), firstNames, lastNames, type, dni, active == null || active, null);
+        repository.create(worker);
+        repository.recordActivity(worker.id(), LocalDate.now(clock), worker.active());
+        return worker;
+    }
+
+    @Transactional
+    public Worker update(UUID id, String firstNames, String lastNames, WorkerType type, String dni, Boolean active) {
+        var stored = lock(id);
+        var worker = new Worker(id, firstNames, lastNames, type, dni, active == null ? stored.active() : active,
+                stored.legacyName());
+        repository.update(worker);
+        if (worker.active() != stored.active()) {
+            repository.recordActivity(id, LocalDate.now(clock), worker.active());
+        }
+        return worker;
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Worker lock(UUID id) {
+        return repository.lock(id).orElseThrow(WorkerNotFoundException::new);
     }
 
     public Worker find(UUID id) {
@@ -40,10 +57,11 @@ public class WorkerService {
         return repository.list();
     }
 
-    public record Registration(Worker worker, String initialPassword) {
-        @Override
-        public String toString() {
-            return "Registration[worker=" + worker + "]";
-        }
+    public List<Worker> findAll(Collection<UUID> ids) {
+        return ids.isEmpty() ? List.of() : repository.findAll(ids);
+    }
+
+    public List<Worker> listActiveOn(LocalDate date) {
+        return repository.listActiveOn(date);
     }
 }

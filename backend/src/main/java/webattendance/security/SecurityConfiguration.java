@@ -4,7 +4,6 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
-import java.util.UUID;
 
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,53 +13,40 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import webattendance.worker.application.WorkerCredentialLookup;
 
 @Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
 class SecurityConfiguration {
-    static final String ADMINISTRATOR = "ADMINISTRATOR";
-    static final String WORKER = "WORKER";
-    private static final String ADMIN_USERNAME = "admin";
-
     @Bean
     PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
-
-    @Bean
-    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-    UserDetailsService attendanceUsers(
-            WorkerCredentialLookup workerCredentials,
-            PasswordEncoder passwordEncoder,
-            @Value("${ATTENDANCE_ADMIN_PASSWORD:}") String adminPassword) {
-        if (adminPassword.isBlank() || adminPassword.length() < 12
-                || adminPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalStateException(
-                    "Configura ATTENDANCE_ADMIN_PASSWORD con al menos 12 caracteres y hasta 72 bytes UTF-8.");
-        }
-        var administrator = User.withUsername(ADMIN_USERNAME)
-                .password(passwordEncoder.encode(adminPassword))
-                .roles(ADMINISTRATOR)
-                .build();
-        return username -> {
-            if (ADMIN_USERNAME.equals(username)) {
-                return User.withUserDetails(administrator).build();
+        var bcrypt = new BCryptPasswordEncoder();
+        return new PasswordEncoder() {
+            @Override
+            public String encode(CharSequence rawPassword) {
+                return bcrypt.encode(rawPassword);
             }
-            UUID workerId = parseWorkerId(username);
-            var passwordHash = workerCredentials.findPasswordHash(workerId)
-                    .orElseThrow(SecurityConfiguration::unknownUser);
-            return User.withUsername(workerId.toString()).password(passwordHash).roles(WORKER).build();
+
+            @Override
+            public boolean matches(CharSequence rawPassword, String encodedPassword) {
+                if (rawPassword == null || rawPassword.toString().getBytes(StandardCharsets.UTF_8).length > 72) {
+                    return false;
+                }
+                return bcrypt.matches(rawPassword, encodedPassword);
+            }
+
+            @Override
+            public boolean upgradeEncoding(String encodedPassword) {
+                return bcrypt.upgradeEncoding(encodedPassword);
+            }
         };
     }
 
@@ -80,20 +66,15 @@ class SecurityConfiguration {
                         .accessDeniedHandler((request, response, exception) -> SecurityProblems.forbidden(response)))
                 .httpBasic(basic -> basic.authenticationEntryPoint((request, response, exception) ->
                         SecurityProblems.unauthenticated(response)))
-                .authorizeHttpRequests(access -> access
-                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
-                                "/v3/api-docs", "/v3/api-docs/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/session", "/api/v1/schedule").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/schedule").hasRole(ADMINISTRATOR)
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/schedule").hasRole(ADMINISTRATOR)
-                        .requestMatchers(HttpMethod.POST, "/api/v1/workers").hasRole(ADMINISTRATOR)
-                        .requestMatchers(HttpMethod.GET, "/api/v1/workers", "/api/v1/workers/*").hasRole(ADMINISTRATOR)
-                        .requestMatchers(HttpMethod.POST, "/api/v1/attendance/check-in").hasRole(WORKER)
-                        .requestMatchers(HttpMethod.POST, "/api/v1/attendance/check-out").hasRole(ADMINISTRATOR)
-                        .requestMatchers(HttpMethod.GET, "/api/v1/attendance", "/api/v1/attendance/*")
-                        .hasRole(ADMINISTRATOR)
-                        .anyRequest().denyAll())
+                .authorizeHttpRequests(access -> {
+                    access.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                            .requestMatchers(HttpMethod.GET, "/healthz", "/swagger-ui.html", "/swagger-ui/**",
+                                    "/v3/api-docs", "/v3/api-docs/**").permitAll();
+                    for (var rule : ApiAccessPolicy.RULES) {
+                        access.requestMatchers(rule.method(), rule.path()).hasAnyRole(rule.roleNames());
+                    }
+                    access.anyRequest().denyAll();
+                })
                 .addFilterAfter(new RequiredRequestHeaderFilter(), AuthorizationFilter.class)
                 .build();
     }
@@ -107,28 +88,13 @@ class SecurityConfiguration {
 
         var configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(allowed);
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "OPTIONS"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE,
                 RequiredRequestHeaderFilter.HEADER));
+        configuration.setExposedHeaders(List.of(HttpHeaders.CONTENT_DISPOSITION, HttpHeaders.LOCATION));
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
         return source;
-    }
-
-    private static UUID parseWorkerId(String username) {
-        try {
-            var workerId = UUID.fromString(username);
-            if (workerId.toString().equals(username)) {
-                return workerId;
-            }
-        } catch (IllegalArgumentException ignored) {
-            // El único nombre no UUID permitido es el de la cuenta administrativa.
-        }
-        throw unknownUser();
-    }
-
-    private static UsernameNotFoundException unknownUser() {
-        return new UsernameNotFoundException("Cuenta desconocida.");
     }
 
     private static void validateOrigin(String value) {

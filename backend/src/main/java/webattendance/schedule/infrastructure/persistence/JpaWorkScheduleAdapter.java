@@ -1,40 +1,54 @@
 package webattendance.schedule.infrastructure.persistence;
 
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
-
-import webattendance.schedule.domain.WorkSchedule;
 import webattendance.schedule.domain.WorkScheduleRepository;
+import webattendance.schedule.domain.WorkScheduleVersion;
 
-/** Implementa el puerto con la fila de identificador fijo que protege la migración. */
 @Repository
 class JpaWorkScheduleAdapter implements WorkScheduleRepository {
 
-    private static final short CURRENT_ID = 1;
+    private final WorkScheduleJpaRepository rows;
 
-    private final WorkScheduleJpaRepository repository;
-
-    JpaWorkScheduleAdapter(WorkScheduleJpaRepository repository) {
-        this.repository = repository;
+    JpaWorkScheduleAdapter(WorkScheduleJpaRepository rows) {
+        this.rows = rows;
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public Optional<WorkSchedule> findCurrent() {
-        return repository.findById(CURRENT_ID).map(WorkScheduleRow::toDomain);
+    public Optional<WorkScheduleVersion> findApplicable(UUID workerId, LocalDate date) {
+        return rows.findFirstByWorkerIdAndSupersededFalseAndEffectiveFromLessThanEqualOrderByEffectiveFromDesc(
+                workerId, date).map(WorkScheduleRow::toDomain);
     }
 
     @Override
-    @Transactional
-    public boolean createIfAbsent(WorkSchedule schedule) {
-        return repository.insertIfAbsent(CURRENT_ID, schedule.startTime(), schedule.endTime()) == 1;
+    public List<WorkScheduleVersion> findApplicable(Collection<UUID> workerIds, LocalDate date) {
+        return rows.findApplicable(workerIds, date).stream().map(WorkScheduleRow::toDomain).toList();
     }
 
     @Override
-    @Transactional
-    public boolean updateIfPresent(WorkSchedule schedule) {
-        return repository.updateIfPresent(CURRENT_ID, schedule.startTime(), schedule.endTime()) == 1;
+    public Optional<WorkScheduleVersion> findStartingOn(UUID workerId, LocalDate date) {
+        return rows.findByWorkerIdAndEffectiveFromAndSupersededFalse(workerId, date).map(WorkScheduleRow::toDomain);
+    }
+
+    @Override
+    public List<WorkScheduleVersion> history(UUID workerId) {
+        return rows.findByWorkerIdOrderByEffectiveFromDescSupersededAscIdAsc(workerId).stream()
+                .map(WorkScheduleRow::toDomain).toList();
+    }
+
+    @Override
+    public void insert(WorkScheduleVersion version) {
+        rows.saveAndFlush(new WorkScheduleRow(version));
+    }
+
+    @Override
+    public void supersede(UUID id) {
+        rows.findById(id).orElseThrow().supersede();
+        rows.flush();
     }
 }

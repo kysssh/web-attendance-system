@@ -1,0 +1,65 @@
+package webattendance.security;
+
+import static org.springframework.http.HttpMethod.GET;
+import static org.springframework.http.HttpMethod.PATCH;
+import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
+import static webattendance.user.domain.UserRole.ADMINISTRATOR;
+import static webattendance.user.domain.UserRole.HUMAN_RESOURCES;
+import static webattendance.user.domain.UserRole.WORKER;
+
+import java.util.List;
+
+import org.springframework.http.HttpMethod;
+import webattendance.user.domain.UserRole;
+
+/** Matriz compartida por el filtro de acceso y el contrato OpenAPI. */
+final class ApiAccessPolicy {
+    private static final List<UserRole> ADMIN = List.of(ADMINISTRATOR);
+    private static final List<UserRole> GENERAL_READ = List.of(ADMINISTRATOR, HUMAN_RESOURCES);
+    private static final List<UserRole> PERSONAL = List.of(WORKER);
+
+    record Rule(HttpMethod method, String path, List<UserRole> roles) {
+        String[] roleNames() {
+            return roles.stream().map(UserRole::name).toArray(String[]::new);
+        }
+    }
+
+    static final List<Rule> RULES = List.of(
+            route(GET, "/session", List.of(ADMINISTRATOR, WORKER, HUMAN_RESOURCES)),
+            route(GET, "/users", ADMIN),
+            route(POST, "/users", ADMIN),
+            route(GET, "/users/{id}", ADMIN),
+            route(PATCH, "/users/{id}/password", ADMIN),
+            route(PATCH, "/users/{id}/status", ADMIN),
+            route(GET, "/workers", GENERAL_READ),
+            route(POST, "/workers", ADMIN),
+            route(GET, "/workers/{id}", GENERAL_READ),
+            route(PUT, "/workers/{id}", ADMIN),
+            route(GET, "/workers/{id}/schedule", GENERAL_READ),
+            route(PUT, "/workers/{id}/schedule", ADMIN),
+            route(GET, "/workers/{id}/schedule/history", GENERAL_READ),
+            route(GET, "/attendance", GENERAL_READ),
+            route(GET, "/attendance/{id}", GENERAL_READ),
+            route(POST, "/attendance/check-in", ADMIN),
+            route(POST, "/attendance/check-out", ADMIN),
+            route(PATCH, "/attendance/{id}/marks", ADMIN),
+            route(GET, "/reports/daily", GENERAL_READ),
+            route(GET, "/reports/daily.csv", GENERAL_READ),
+            route(GET, "/me", PERSONAL),
+            route(GET, "/me/schedule", PERSONAL),
+            route(GET, "/me/attendance", PERSONAL),
+            route(GET, "/me/attendance/{id}", PERSONAL)
+    );
+
+    private ApiAccessPolicy() {}
+
+    static Rule required(HttpMethod method, String path) {
+        return RULES.stream().filter(rule -> rule.method().equals(method) && rule.path().equals(path))
+                .findFirst().orElseThrow(() -> new IllegalStateException("Operación sin política de acceso: " + method + " " + path));
+    }
+
+    private static Rule route(HttpMethod method, String path, List<UserRole> roles) {
+        return new Rule(method, "/api/v1" + path, roles);
+    }
+}
