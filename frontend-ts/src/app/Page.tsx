@@ -33,7 +33,8 @@ export function Page({ crumb, title, lead, headExtra, roleSwitch, toolbar, rail,
         <PanelGroup>{children}</PanelGroup>
         {rail && <aside className="hidden min-h-0 w-75 shrink-0 overflow-auto lg:block">{rail}</aside>}
       </div>
-      {rail && (
+      {/* En pantalla angosta, solo los paneles de detalle que se pueden cerrar se abren como hoja; los informativos se ocultan. */}
+      {rail && onCloseRail && (
         <div
           className="fixed inset-0 z-30 flex items-end justify-center bg-[rgb(23_32_51/0.45)] p-0 sm:items-center sm:p-4 lg:hidden"
           role="dialog"
@@ -45,7 +46,7 @@ export function Page({ crumb, title, lead, headExtra, roleSwitch, toolbar, rail,
             className="max-h-[88dvh] w-full max-w-120 overflow-auto rounded-t-2xl bg-canvas p-3 shadow-pop sm:rounded-2xl sm:p-4"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            {onCloseRail && (
+            {(
               <div className="mb-2 flex justify-end sm:hidden">
                 <button
                   type="button"

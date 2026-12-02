@@ -175,6 +175,54 @@ export class ApiError extends Error {
 /** Render Free tarda hasta un minuto en despertar; pasado este límite se informa en lugar de esperar sin fin. */
 const TIMEOUT_MS = 90_000
 
+export interface ReportQuery {
+  from: string
+  to: string
+  type?: WorkerType
+}
+
+/** Fila de GET /reports?view=summary: totales de una ficha en el rango. */
+export interface RangeSummaryRow {
+  workerId: string
+  firstNames?: string
+  lastNames?: string
+  legacyName?: string | null
+  workerType: WorkerType
+  closedDays: number
+  openDays: number
+  absentDays: number
+  lateCount: number
+  justifiedAbsences: number
+  justifiedLateCount: number
+  workedSeconds: number
+  normalSeconds: number
+  recognizedOvertimeSeconds: number
+  unrequestedOvertimeSeconds: number
+  lostSeconds: number
+  unworkedAuthorizedSeconds: number
+}
+
+export interface RangeReportSummary {
+  from: string
+  to: string
+  workdays: number
+  rows: RangeSummaryRow[]
+  totals?: Partial<RangeSummaryRow>
+}
+
+export interface DailyReportSummary {
+  date: string
+  rows: DailyAttendanceResponse[]
+  finalizedRows?: number
+  pendingRows?: number
+}
+
+function reportParams(q: ReportQuery, view: 'summary' | 'detail') {
+  const p = new URLSearchParams({ from: q.from, to: q.to, view })
+  if (q.type) p.set('type', q.type)
+  return p.toString()
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const write = init.method && init.method !== 'GET'
   const controller = new AbortController()
@@ -206,6 +254,34 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(res.status, problem?.detail ?? `Error ${res.status}`)
   }
   return res.status === 204 ? (undefined as T) : res.json()
+}
+
+/** Descarga un archivo (XLSX o CSV) con las credenciales y lo guarda con el nombre de Content-Disposition. */
+async function download(path: string, fallbackName: string): Promise<string> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  let res: Response
+  try {
+    res = await fetch(`${BASE}${path}`, { signal: controller.signal, headers: { Accept: '*/*', ...(authHeader ? { Authorization: authHeader } : {}) } })
+  } catch {
+    throw new ApiError(0, 'No se pudo descargar el archivo. Revisa tu conexión e inténtalo otra vez.')
+  } finally {
+    clearTimeout(timer)
+  }
+  if (!res.ok) {
+    const problem = await res.json().catch(() => null)
+    if (res.status === 401) onUnauthorized?.()
+    throw new ApiError(res.status, problem?.detail ?? `Error ${res.status}`)
+  }
+  const disposition = res.headers.get('Content-Disposition') ?? ''
+  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1] ?? fallbackName
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = decodeURIComponent(name)
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return a.download
 }
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) })
@@ -279,5 +355,14 @@ export const api = {
     const updated = await request<AttendanceResponse>(`/attendance/${id}/marks`, json('PATCH', body))
     return mapAttendanceRow(updated, worker)
   },
-  dailyReportCsvUrl: (date: string) => `${BASE}/reports/daily.csv?date=${date}`,
+  // Reportes (Administrador y RR.HH.). El rango admite hasta 366 días.
+  reportSummary: (q: ReportQuery) => request<RangeReportSummary>(`/reports?${reportParams(q, 'summary')}`),
+  reportDetail: async (q: ReportQuery): Promise<DailyAttendanceRow[]> => {
+    const res = await request<{ rows: DailyAttendanceResponse[] }>(`/reports?${reportParams(q, 'detail')}`)
+    return res.rows.map((r) => mapAttendanceRow(r))
+  },
+  dailyReport: (date: string) => request<DailyReportSummary>(`/reports/daily?date=${date}`),
+  downloadReportXlsx: (q: ReportQuery, view: 'summary' | 'detail') =>
+    download(`/reports.xlsx?${reportParams(q, view)}`, `reporte-${view}-${q.from}_${q.to}.xlsx`),
+  downloadDailyCsv: (date: string) => download(`/reports/daily.csv?date=${date}`, `reporte-diario-${date}.csv`),
 }
