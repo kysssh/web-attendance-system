@@ -1,3 +1,4 @@
+import { USE_MOCKS } from '../../auth/auth-context'
 import { JustificationBadge } from '../../components/ui/Badge'
 import { IconButton } from '../../components/ui/Button'
 import { CintaJornada } from '../../components/ui/CintaJornada'
@@ -12,7 +13,7 @@ import type { DailyAttendanceRow } from '../../types/api'
 /** Panel de detalle de una jornada: cálculos, etiquetas, justificación y correcciones. */
 export function JornadaDetail({ row, onClose }: { row: DailyAttendanceRow; onClose: () => void }) {
   const c = row.calculations
-  const j = justificationFor(row.workerId, row.date)
+  const j = USE_MOCKS ? justificationFor(row.workerId, row.date) : undefined
   return (
     <Card>
       <div className="flex items-start justify-between">
@@ -26,7 +27,7 @@ export function JornadaDetail({ row, onClose }: { row: DailyAttendanceRow; onClo
         <IconButton label="Cerrar detalle" onClick={onClose}>✕</IconButton>
       </div>
       <CintaJornada row={row} width={262} />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Stat label="Entrada" value={<span className="font-mono">{row.entryAt ?? '—'}</span>} />
         <Stat label="Salida" value={<span className="font-mono">{row.exitAt ?? '—'}</span>} />
         {c && row.status === 'CLOSED' && (
