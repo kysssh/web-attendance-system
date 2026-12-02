@@ -3,7 +3,7 @@ import { Clock3, Eye, EyeOff } from 'lucide-react';
 import { createApi } from './api.js';
 import { Brand, Notice } from './components.jsx';
 
-export default function SessionForm({ onSignIn }) {
+export default function SessionForm({ onSignIn, notice = '' }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -40,7 +40,7 @@ export default function SessionForm({ onSignIn }) {
       <form className="login-form" onSubmit={submit}>
         <h1>Iniciar sesión</h1>
         <p>Usa tu usuario de administrador o el ID de trabajador que recibiste.</p>
-        <Notice>{error}</Notice>
+        <Notice>{error || notice}</Notice>
         <label htmlFor="username">Usuario o ID de trabajador</label>
         <input id="username" name="username" autoComplete="username" autoCapitalize="none"
           spellCheck="false" required disabled={busy} />

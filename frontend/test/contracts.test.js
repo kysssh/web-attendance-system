@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ApiError, createApi } from '../src/api.js';
+import {
+  ApiError,
+  clearStoredSession,
+  createApi,
+  createApiClient,
+  loadStoredSession,
+  saveStoredSession,
+} from '../src/api.js';
 import { durationLabel, markLabel, overtimePolicyLabel, statusLabel, timeLabel } from '../src/format.js';
 
 test('formatting distinguishes a pending duration from zero', () => {
@@ -52,4 +59,35 @@ test('the API client identifies a failed connection', async context => {
   context.mock.method(globalThis, 'fetch', async () => { throw new TypeError('Connection refused'); });
   const api = createApi('admin', 'password-example');
   await assert.rejects(api('/session'), error => error instanceof ApiError && error.status === 0);
+});
+
+test('the API client invokes onUnauthorized when receiving 401', async context => {
+  context.mock.method(globalThis, 'fetch', async () => Response.json({}, { status: 401 }));
+  let unauthorizedCalls = 0;
+  const api = createApiClient('Basic dXNlcjpwYXNz', 'http://localhost:8080/api/v1', {
+    onUnauthorized: () => { unauthorizedCalls += 1; },
+  });
+  await assert.rejects(api('/schedule'), error => error instanceof ApiError && error.status === 401);
+  assert.equal(unauthorizedCalls, 1);
+});
+
+test('session storage helpers save, validate, and clear stored access', () => {
+  const store = new Map();
+  const storage = {
+    getItem: key => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: key => store.delete(key),
+  };
+  const access = {
+    session: { username: 'admin', role: 'ADMINISTRATOR' },
+    authorization: 'Basic YWRtaW46c2VjcmV0',
+  };
+  saveStoredSession(access, storage);
+  assert.deepEqual(loadStoredSession(storage), access);
+
+  clearStoredSession(storage);
+  assert.equal(loadStoredSession(storage), null);
+
+  storage.setItem('web-attendance.session', '{"session":{"username":"admin","role":"INVALID"},"authorization":"Basic 123"}');
+  assert.equal(loadStoredSession(storage), null);
 });
