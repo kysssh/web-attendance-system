@@ -1,45 +1,59 @@
 package webattendance.attendance.presentation;
 
-import java.time.Duration;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import webattendance.attendance.application.AttendanceService;
-import webattendance.attendance.domain.Attendance;
-import webattendance.calculation.domain.AttendanceCalculator;
-import webattendance.calculation.domain.LunchPolicy;
-import webattendance.calculation.domain.OvertimeCalculator;
+import webattendance.attendance.application.AttendanceQueryService;
+import webattendance.attendance.application.AttendanceStatus;
+import webattendance.attendance.domain.AttendanceCorrection;
+import webattendance.attendance.domain.MarkField;
+import webattendance.presentation.HttpTimes;
 import webattendance.worker.domain.WorkerType;
 
-public record AttendanceResponse(UUID id, UUID workerId, WorkerType workerType,
-                                 LocalTime formalStartTime, LocalTime formalEndTime,
-                                 LocalDateTime entryAt, LocalDateTime exitAt,
-                                 @Schema(description = "Resultado de la asistencia cerrada. Null si continúa abierta.")
-                                 Calculations calculations) {
+public record AttendanceResponse(UUID id, UUID workerId, WorkerType workerType, LocalDate date, UUID scheduleId,
+                                 String formalStartTime, String formalEndTime, int toleranceMinutes,
+                                 @Schema(pattern = HttpTimes.MINUTE_PATTERN) String entryAt,
+                                 @Schema(pattern = HttpTimes.MINUTE_PATTERN) String exitAt,
+                                 AttendanceStatus status, boolean earlyDepartureAuthorized, boolean overtimeRequested,
+                                 boolean corrected, List<CorrectionResponse> corrections,
+                                 @Schema(description = "Cálculos de una asistencia cerrada. Nulo mientras esté abierta.")
+                                 CalculationResponse calculations) {
 
-    public record Calculations(long presenceSeconds, long computableSeconds, long lunchDeductionSeconds,
-                               LunchPolicy.Status lunchStatus, long earlyDepartureSeconds,
-                               long potentialOvertimeSeconds,
-                               @Schema(description = "Segundos reconocidos. Null cuando la política está pendiente.")
-                               Long recognizedOvertimeSeconds,
-                               OvertimeCalculator.Status overtimeStatus, OvertimeCalculator.AppliedPolicy overtimePolicy) {}
-
-    static AttendanceResponse from(AttendanceService.View view) {
-        Attendance attendance = view.attendance();
-        AttendanceCalculator.Totals totals = view.calculations();
-        Calculations results = null;
-        if (totals != null) {
-            OvertimeCalculator.Result overtime = totals.overtime();
-            Duration recognized = overtime.recognized();
-            results = new Calculations(totals.presence().getSeconds(), totals.computable().getSeconds(),
-                    totals.lunchDeduction().getSeconds(), totals.lunchStatus(), totals.earlyDeparture().getSeconds(),
-                    overtime.potential().getSeconds(), recognized == null ? null : recognized.getSeconds(),
-                    overtime.status(), overtime.policy());
+    public record CorrectionResponse(UUID id, MarkField field, LocalDate previousDate, String previousAt,
+                                     LocalDate newDate, String newAt, String reason, Instant correctedAt,
+                                     @Schema(description = "Usuario registrado en la corrección. Se omite su valor en la vista personal.")
+                                     String correctedBy,
+                                     @Schema(description = "UUID del actor en la vista general, nulo en correcciones anteriores a V7.")
+                                     UUID correctedByUserId) {
+        static CorrectionResponse from(AttendanceCorrection correction, boolean includeActor) {
+            return new CorrectionResponse(correction.id(), correction.field(), correction.previousAt().toLocalDate(),
+                    HttpTimes.format(correction.previousAt()), correction.newAt().toLocalDate(),
+                    HttpTimes.format(correction.newAt()), correction.reason(), correction.correctedAt(),
+                    includeActor ? correction.correctedBy() : null, includeActor ? correction.correctedByUserId() : null);
         }
-        return new AttendanceResponse(attendance.id(), attendance.marks().workerId(), attendance.workerType(),
-                attendance.schedule().startTime(), attendance.schedule().endTime(), attendance.marks().entryAt(),
-                attendance.marks().exitAt().orElse(null), results);
+    }
+
+    static AttendanceResponse from(AttendanceQueryService.View view) {
+        return from(view, true);
+    }
+
+    public static AttendanceResponse personal(AttendanceQueryService.View view) {
+        return from(view, false);
+    }
+
+    private static AttendanceResponse from(AttendanceQueryService.View view, boolean includeActor) {
+        var attendance = view.attendance();
+        var marks = attendance.marks();
+        var schedule = attendance.schedule();
+        var corrections = view.corrections().stream().map(correction -> CorrectionResponse.from(correction, includeActor)).toList();
+        return new AttendanceResponse(attendance.id(), marks.workerId(), attendance.workerType(),
+                marks.entryAt().toLocalDate(), attendance.scheduleId(), schedule.startTime().toString(),
+                schedule.endTime().toString(), schedule.toleranceMinutes(), HttpTimes.format(marks.entryAt()),
+                HttpTimes.format(marks.exitAt().orElse(null)), marks.isOpen() ? AttendanceStatus.OPEN : AttendanceStatus.CLOSED,
+                attendance.earlyDepartureAuthorized(), attendance.overtimeRequested(), !corrections.isEmpty(),
+                corrections, CalculationResponse.from(view.calculations()));
     }
 }

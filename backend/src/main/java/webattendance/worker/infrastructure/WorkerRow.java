@@ -17,27 +17,38 @@ class WorkerRow {
     @Id
     private UUID id;
 
-    @Column(nullable = false, length = Worker.MAX_NAME_LENGTH)
-    private String name;
+    @Column(name = "first_names", length = Worker.MAX_NAME_LENGTH)
+    private String firstNames;
+
+    @Column(name = "last_names", length = Worker.MAX_NAME_LENGTH)
+    private String lastNames;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private WorkerType type;
 
-    @Column(name = "password_hash", nullable = false, length = 60)
-    private String passwordHash;
+    @Column(length = 8)
+    private String dni;
 
-    protected WorkerRow() {
-    }
+    @Column(nullable = false)
+    private boolean active;
 
-    WorkerRow(Worker worker, String passwordHash) {
-        this.id = worker.id();
-        this.name = worker.name();
-        this.type = worker.type();
-        this.passwordHash = passwordHash;
+    @Column(name = "legacy_name", length = Worker.MAX_NAME_LENGTH)
+    private String legacyName;
+
+    protected WorkerRow() {}
+
+    WorkerRow(Worker worker) {
+        id = worker.id();
+        firstNames = worker.firstNames();
+        lastNames = worker.lastNames();
+        type = worker.type();
+        dni = worker.dni();
+        active = worker.active();
+        legacyName = worker.legacyName();
     }
 
     Worker toDomain() {
-        return new Worker(id, name, type);
+        return new Worker(id, firstNames, lastNames, type, dni, active, legacyName);
     }
 }

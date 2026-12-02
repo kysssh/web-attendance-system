@@ -1,99 +1,91 @@
 package webattendance.schedule.application;
 
-import java.time.LocalTime;
-import java.util.Optional;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import webattendance.schedule.domain.WorkSchedule;
-import webattendance.schedule.domain.WorkScheduleRepository;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import webattendance.schedule.domain.WorkSchedule;
+import webattendance.schedule.domain.WorkScheduleRepository;
+import webattendance.schedule.domain.WorkScheduleVersion;
+import webattendance.worker.application.WorkerService;
+
 class WorkScheduleServiceTest {
+    private static final UUID WORKER = UUID.randomUUID();
+    private static final LocalDate DAY = LocalDate.of(2026, 12, 1);
+    private static final ZoneId ZONE = ZoneId.of("America/Lima");
+    private static final WorkSchedule SHIFT = new WorkSchedule(LocalTime.of(8, 0), LocalTime.of(17, 0), 5);
+    private final WorkScheduleVersion existing = new WorkScheduleVersion(UUID.randomUUID(), WORKER, SHIFT, DAY, false);
+    private final WorkScheduleRepository repository = mock(WorkScheduleRepository.class);
+    private final WorkerService workers = mock(WorkerService.class);
+    private final WorkScheduleService service = new WorkScheduleService(repository, workers,
+            Clock.fixed(DAY.atStartOfDay(ZONE).toInstant(), ZONE));
 
-    private static final WorkSchedule SCHEDULE = new WorkSchedule(LocalTime.of(8, 0), LocalTime.of(17, 0));
-
-    @Mock
-    private WorkScheduleRepository repository;
-
-    private WorkScheduleService service;
-
-    @BeforeEach
-    void setUp() {
-        service = new WorkScheduleService(repository);
+    @Test
+    void assignsUnderLockWithoutChangingAnotherVersion() {
+        LocalDate tomorrow = DAY.plusDays(1);
+        WorkScheduleVersion assigned = service.assign(WORKER, SHIFT, tomorrow);
+        var order = inOrder(workers, repository);
+        order.verify(workers).lock(WORKER);
+        order.verify(repository).findStartingOn(WORKER, tomorrow);
+        order.verify(repository).insert(assigned);
+        assertEquals(tomorrow, assigned.effectiveFrom());
+        assertEquals(WORKER, assigned.workerId());
+        verify(repository, never()).supersede(any());
     }
 
     @Test
-    void createsThroughASingleConditionalWrite() {
-        when(repository.createIfAbsent(SCHEDULE)).thenReturn(true);
-
-        assertEquals(SCHEDULE, service.create(SCHEDULE));
-
-        verify(repository).createIfAbsent(SCHEDULE);
-        verifyNoMoreInteractions(repository);
+    void retriesTheSameAssignmentWithoutAddingAVersion() {
+        when(repository.findStartingOn(WORKER, DAY)).thenReturn(Optional.of(existing));
+        assertEquals(existing, service.assign(WORKER, SHIFT, DAY));
+        verify(repository, never()).insert(any());
+        verify(repository, never()).supersede(any());
     }
 
     @Test
-    void reportsAnExistingScheduleWithoutOverwritingIt() {
-        when(repository.createIfAbsent(SCHEDULE)).thenReturn(false);
+    void replacesOnlyTheVersionAtTheSameEffectiveDate() {
+        when(repository.findStartingOn(WORKER, DAY)).thenReturn(Optional.of(existing));
+        var updated = new WorkSchedule(LocalTime.of(9, 0), LocalTime.of(18, 0), 10);
+        var replacement = service.assign(WORKER, updated, DAY);
 
-        assertThrows(WorkScheduleAlreadyExistsException.class, () -> service.create(SCHEDULE));
-
-        verify(repository).createIfAbsent(SCHEDULE);
-        verifyNoMoreInteractions(repository);
+        var order = inOrder(workers, repository);
+        order.verify(workers).lock(WORKER);
+        order.verify(repository).supersede(existing.id());
+        order.verify(repository).insert(replacement);
+        assertEquals(updated, replacement.schedule());
     }
 
     @Test
-    void returnsTheCurrentSchedule() {
-        when(repository.findCurrent()).thenReturn(Optional.of(SCHEDULE));
-
-        assertEquals(Optional.of(SCHEDULE), service.findCurrent());
+    void doesNotCreateRetroactiveAssignments() {
+        assertThrows(ScheduleConflictException.class, () -> service.assign(WORKER, SHIFT, DAY.minusDays(1)));
+        verify(repository, never()).insert(any());
     }
 
     @Test
-    void representsAnUnconfiguredScheduleAsEmpty() {
-        when(repository.findCurrent()).thenReturn(Optional.empty());
+    void scopesCurrentAndHistoryToTheLaborer() {
+        when(repository.findApplicable(WORKER, DAY)).thenReturn(Optional.of(existing));
+        when(repository.history(WORKER)).thenReturn(List.of(existing));
 
-        assertEquals(Optional.empty(), service.findCurrent());
+        assertEquals(existing, service.current(WORKER));
+        assertEquals(List.of(existing), service.history(WORKER));
     }
 
     @Test
-    void updatesBothTimesThroughASingleConditionalWrite() {
-        WorkSchedule replacement = new WorkSchedule(LocalTime.of(9, 0), LocalTime.of(18, 0));
-        when(repository.updateIfPresent(replacement)).thenReturn(true);
-
-        assertEquals(replacement, service.update(replacement));
-
-        verify(repository).updateIfPresent(replacement);
-        verifyNoMoreInteractions(repository);
-    }
-
-    @Test
-    void reportsAConfiguringPrerequisiteWithoutCreatingOnUpdate() {
-        when(repository.updateIfPresent(SCHEDULE)).thenReturn(false);
-
-        assertThrows(WorkScheduleNotFoundException.class, () -> service.update(SCHEDULE));
-
-        verify(repository).updateIfPresent(SCHEDULE);
-        verifyNoMoreInteractions(repository);
-    }
-
-    @Test
-    void rejectsAnAbsentScheduleBeforeWriting() {
-        assertThrows(NullPointerException.class, () -> service.create(null));
-        assertThrows(NullPointerException.class, () -> service.update(null));
-
-        verifyNoInteractions(repository);
+    void distinguishesAbsentScheduleFromAnExistingWorker() {
+        assertThrows(WorkScheduleNotFoundException.class, () -> service.current(WORKER));
+        verify(workers).find(WORKER);
     }
 }

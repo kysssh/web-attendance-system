@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: web-attendance-backend
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: feature/dev1-backend
+    autoDeployTrigger: "off"
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
+        value: "0"
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "4"
+      - key: SPRING_DATASOURCE_HIKARI_IDLE_TIMEOUT
+        value: "60000"
+      - key: ATTENDANCE_ADMIN_USERNAME
+        value: admin
+      - key: ATTENDANCE_ADMIN_PASSWORD_HASH
+        sync: false
+      - key: ATTENDANCE_ALLOWED_ORIGINS
+        sync: false

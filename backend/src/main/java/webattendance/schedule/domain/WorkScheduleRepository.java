@@ -1,28 +1,25 @@
 package webattendance.schedule.domain;
 
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-/** Puerto de persistencia para el único horario formal vigente. */
 public interface WorkScheduleRepository {
 
-    /**
-     * @return el horario vigente o un resultado vacío si aún no se ha configurado
-     */
-    Optional<WorkSchedule> findCurrent();
+    /** Obtiene la última versión no sustituida cuyo inicio sea igual o anterior a la fecha. */
+    Optional<WorkScheduleVersion> findApplicable(UUID workerId, LocalDate date);
 
-    /**
-     * Crea el horario en una operación atómica. Si ya existe, conserva el valor vigente.
-     *
-     * @param schedule horario válido y no nulo
-     * @return {@code true} si se insertó el horario, {@code false} si ya existía
-     */
-    boolean createIfAbsent(WorkSchedule schedule);
+    List<WorkScheduleVersion> findApplicable(Collection<UUID> workerIds, LocalDate date);
 
-    /**
-     * Reemplaza las dos horas en una operación atómica si existe un horario vigente.
-     *
-     * @param schedule horario válido y no nulo
-     * @return {@code true} si existía una fila y se ejecutó la actualización, {@code false} si seguía ausente
-     */
-    boolean updateIfPresent(WorkSchedule schedule);
+    Optional<WorkScheduleVersion> findStartingOn(UUID workerId, LocalDate date);
+
+    List<WorkScheduleVersion> history(UUID workerId);
+
+    /** Registra una versión inmutable. El llamador debe haber bloqueado el laborador. */
+    void insert(WorkScheduleVersion version);
+
+    /** Retira una versión de la selección. Conserva sus horas y su identificador histórico. */
+    void supersede(UUID id);
 }

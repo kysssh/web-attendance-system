@@ -1,60 +1,72 @@
 package webattendance.schedule.presentation;
 
-import java.net.URI;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
+import java.util.UUID;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
-import org.springframework.http.ResponseEntity;
+import io.swagger.v3.oas.annotations.Operation;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import webattendance.schedule.application.WorkScheduleNotFoundException;
+import webattendance.presentation.HttpTimes;
 import webattendance.schedule.application.WorkScheduleService;
 import webattendance.schedule.domain.WorkSchedule;
+import webattendance.schedule.domain.WorkScheduleVersion;
 
 @RestController
-@RequestMapping("/api/v1/schedule")
+@RequestMapping(value = "/api/v1/workers/{id}/schedule", produces = MediaType.APPLICATION_JSON_VALUE)
 public class WorkScheduleController {
-    private static final String MINUTE_TIME = "(?:[01][0-9]|2[0-3]):[0-5][0-9]";
-    private final WorkScheduleService workScheduleService;
+    private final WorkScheduleService schedules;
 
-    public WorkScheduleController(WorkScheduleService workScheduleService) {
-        this.workScheduleService = workScheduleService;
+    public WorkScheduleController(WorkScheduleService schedules) {
+        this.schedules = schedules;
     }
 
     @GetMapping
-    ScheduleResponse findCurrent() {
-        return workScheduleService.findCurrent().map(ScheduleResponse::from)
-                .orElseThrow(WorkScheduleNotFoundException::new);
-    }
-
-    @PostMapping
-    ResponseEntity<ScheduleResponse> create(@Valid @RequestBody ScheduleRequest request) {
-        return ResponseEntity.created(URI.create("/api/v1/schedule"))
-                .body(ScheduleResponse.from(workScheduleService.create(request.toDomain())));
+    @Operation(summary = "Consultar el horario vigente en la fecha operativa")
+    ScheduleResponse current(@PathVariable UUID id) {
+        return ScheduleResponse.from(schedules.current(id));
     }
 
     @PutMapping
-    ScheduleResponse update(@Valid @RequestBody ScheduleRequest request) {
-        return ScheduleResponse.from(workScheduleService.update(request.toDomain()));
+    @Operation(summary = "Asignar una versión individual con vigencia desde hoy o desde una fecha futura")
+    ScheduleResponse assign(@PathVariable UUID id, @Valid @RequestBody ScheduleRequest request) {
+        return ScheduleResponse.from(schedules.assign(id, request.toDomain(), request.effectiveFrom()));
+    }
+
+    @GetMapping("/history")
+    @Operation(summary = "Consultar versiones anteriores, actuales, futuras y sustituidas")
+    List<ScheduleResponse> history(@PathVariable UUID id) {
+        return schedules.history(id).stream().map(ScheduleResponse::from).toList();
     }
 
     record ScheduleRequest(
-            @NotNull @Pattern(regexp = MINUTE_TIME) String startTime,
-            @NotNull @Pattern(regexp = MINUTE_TIME) String endTime) {
+            @NotNull @Pattern(regexp = HttpTimes.MINUTE_PATTERN) String startTime,
+            @NotNull @Pattern(regexp = HttpTimes.MINUTE_PATTERN) String endTime,
+            @NotNull @Min(0) @Max(WorkSchedule.MAX_TOLERANCE_MINUTES) Integer toleranceMinutes,
+            @NotNull LocalDate effectiveFrom) {
         WorkSchedule toDomain() {
-            return new WorkSchedule(LocalTime.parse(startTime), LocalTime.parse(endTime));
+            return new WorkSchedule(LocalTime.parse(startTime), LocalTime.parse(endTime), toleranceMinutes);
         }
     }
 
-    record ScheduleResponse(String startTime, String endTime) {
-        static ScheduleResponse from(WorkSchedule schedule) {
-            return new ScheduleResponse(schedule.startTime().toString(), schedule.endTime().toString());
+    public record ScheduleResponse(UUID id, UUID workerId, String startTime, String endTime, int toleranceMinutes,
+                            LocalDate effectiveFrom, boolean superseded) {
+        public static ScheduleResponse from(WorkScheduleVersion version) {
+            var schedule = version.schedule();
+            return new ScheduleResponse(version.id(), version.workerId(), schedule.startTime().toString(),
+                    schedule.endTime().toString(), schedule.toleranceMinutes(), version.effectiveFrom(),
+                    version.superseded());
         }
     }
 }

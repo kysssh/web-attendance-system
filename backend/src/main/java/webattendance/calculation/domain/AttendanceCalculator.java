@@ -1,45 +1,63 @@
 package webattendance.calculation.domain;
 
 import java.time.Duration;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Objects;
 
 import webattendance.attendance.domain.AttendanceRecord;
 import webattendance.schedule.domain.WorkSchedule;
 import webattendance.worker.domain.WorkerType;
 
-/** Combina resultados de asistencia independientes con el descuento histórico de refrigerio. */
+/** Consolida las duraciones sin compensar pérdidas con horas extras. */
 public final class AttendanceCalculator {
 
-    public record Totals(Duration presence, Duration computable, Duration lunchDeduction,
-                         LunchPolicy.Status lunchStatus, Duration earlyDeparture,
-                         OvertimeCalculator.Result overtime) {}
+    public record Totals(Duration presence, Duration worked, Duration normal, Duration lunchDeduction,
+                         Duration late, Duration lost, Duration unworkedAuthorized,
+                         Duration potentialOvertime, Duration recognizedOvertime) {
+
+        public static Totals zero() {
+            return new Totals(Duration.ZERO, Duration.ZERO, Duration.ZERO, Duration.ZERO, Duration.ZERO,
+                    Duration.ZERO, Duration.ZERO, Duration.ZERO, Duration.ZERO);
+        }
+
+        public Totals plus(Totals other) {
+            return new Totals(presence.plus(other.presence), worked.plus(other.worked), normal.plus(other.normal),
+                    lunchDeduction.plus(other.lunchDeduction), late.plus(other.late), lost.plus(other.lost),
+                    unworkedAuthorized.plus(other.unworkedAuthorized), potentialOvertime.plus(other.potentialOvertime),
+                    recognizedOvertime.plus(other.recognizedOvertime));
+        }
+    }
 
     private final EarlyDepartureCalculator earlyDeparture;
+    private final LateArrivalCalculator lateArrival;
     private final OvertimeCalculator overtime;
-    private final LunchPolicy lunch;
 
-    public AttendanceCalculator(EarlyDepartureCalculator earlyDeparture, OvertimeCalculator overtime,
-                                LunchPolicy lunch) {
-        this.earlyDeparture = Objects.requireNonNull(earlyDeparture);
-        this.overtime = Objects.requireNonNull(overtime);
-        this.lunch = Objects.requireNonNull(lunch);
+    public AttendanceCalculator(EarlyDepartureCalculator earlyDeparture, LateArrivalCalculator lateArrival,
+                                OvertimeCalculator overtime) {
+        this.earlyDeparture = earlyDeparture;
+        this.lateArrival = lateArrival;
+        this.overtime = overtime;
     }
 
     public Totals calculate(WorkerType workerType, WorkSchedule schedule, AttendanceRecord marks,
-                            Duration lunchDeduction) {
-        LocalDateTime actualExit = marks.exitAt().orElseThrow();
-        LocalDate date = marks.entryAt().toLocalDate();
-        LocalDateTime formalExit = date.atTime(schedule.endTime());
-        Duration presence = Duration.between(marks.entryAt(), actualExit);
-        if (lunchDeduction.isNegative() || lunchDeduction.compareTo(presence) > 0) {
-            throw new IllegalArgumentException("El refrigerio no puede superar el tiempo de permanencia.");
+                            Duration lunch, boolean earlyDepartureAuthorized, boolean overtimeRequested) {
+        LocalDateTime entry = marks.entryAt();
+        LocalDateTime exit = marks.exitAt().orElseThrow();
+        LocalDateTime formalStart = entry.toLocalDate().atTime(schedule.startTime());
+        LocalDateTime formalEnd = entry.toLocalDate().atTime(schedule.endTime());
+        Duration presence = Duration.between(entry, exit);
+        if (lunch.isNegative() || lunch.compareTo(presence) > 0) {
+            throw new IllegalArgumentException("El refrigerio no puede superar la permanencia.");
         }
-        boolean completeShift = !marks.entryAt().isAfter(date.atTime(schedule.startTime()))
-                && !actualExit.isBefore(formalExit);
-        return new Totals(presence, presence.minus(lunchDeduction), lunchDeduction,
-                lunch.status(completeShift, lunchDeduction), earlyDeparture.calculate(formalExit, actualExit),
-                overtime.calculate(workerType, formalExit, actualExit));
+
+        LocalDateTime normalStart = entry.isAfter(formalStart) ? entry : formalStart;
+        LocalDateTime normalEnd = exit.isBefore(formalEnd) ? exit : formalEnd;
+        Duration normal = Duration.between(normalStart, normalEnd).minus(lunch);
+        Duration late = lateArrival.calculate(formalStart, entry, schedule.toleranceMinutes());
+        Duration early = earlyDeparture.calculate(formalEnd, exit);
+        var extra = overtime.calculate(workerType, formalEnd, exit, overtimeRequested);
+
+        return new Totals(presence, presence.minus(lunch), normal.isNegative() ? Duration.ZERO : normal, lunch, late,
+                earlyDepartureAuthorized ? late : late.plus(early),
+                earlyDepartureAuthorized ? early : Duration.ZERO, extra.potential(), extra.recognized());
     }
 }

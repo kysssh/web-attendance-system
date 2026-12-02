@@ -1,60 +1,65 @@
 package webattendance.schedule.application;
 
-import java.util.Objects;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import webattendance.schedule.domain.WorkSchedule;
 import webattendance.schedule.domain.WorkScheduleRepository;
+import webattendance.schedule.domain.WorkScheduleVersion;
+import webattendance.worker.application.WorkerService;
 
-/** Coordina la creación, consulta y actualización del horario formal único. */
-public final class WorkScheduleService {
+@Service
+@Transactional(readOnly = true)
+public class WorkScheduleService {
 
     private final WorkScheduleRepository repository;
+    private final WorkerService workers;
+    private final Clock clock;
 
-    /**
-     * @param repository puerto que garantiza las operaciones condicionales del horario vigente
-     * @throws NullPointerException si el repositorio es nulo
-     */
-    public WorkScheduleService(WorkScheduleRepository repository) {
-        this.repository = Objects.requireNonNull(repository, "El repositorio de horarios es obligatorio.");
+    public WorkScheduleService(WorkScheduleRepository repository, WorkerService workers, Clock clock) {
+        this.repository = repository;
+        this.workers = workers;
+        this.clock = clock;
     }
 
-    /**
-     * Registra el primer horario formal.
-     *
-     * @param schedule horario validado
-     * @return el horario que se registró
-     * @throws NullPointerException si el horario es nulo
-     * @throws WorkScheduleAlreadyExistsException si ya existe un horario formal
-     */
-    public WorkSchedule create(WorkSchedule schedule) {
-        Objects.requireNonNull(schedule, "El horario es obligatorio.");
-        if (!repository.createIfAbsent(schedule)) {
-            throw new WorkScheduleAlreadyExistsException();
+    @Transactional
+    public WorkScheduleVersion assign(UUID workerId, WorkSchedule schedule, LocalDate effectiveFrom) {
+        workers.lock(workerId);
+        var existing = repository.findStartingOn(workerId, effectiveFrom);
+        if (existing.filter(version -> version.schedule().equals(schedule)).isPresent()) {
+            return existing.orElseThrow();
         }
-        return schedule;
-    }
-
-    /**
-     * @return el horario actual o un resultado vacío mientras no esté configurado
-     */
-    public Optional<WorkSchedule> findCurrent() {
-        return repository.findCurrent();
-    }
-
-    /**
-     * Cambia las horas del horario vigente.
-     *
-     * @param schedule horario validado que reemplazará al vigente
-     * @return el horario enviado para la actualización
-     * @throws NullPointerException si el horario es nulo
-     * @throws WorkScheduleNotFoundException si todavía no se ha configurado un horario
-     */
-    public WorkSchedule update(WorkSchedule schedule) {
-        Objects.requireNonNull(schedule, "El horario es obligatorio.");
-        if (!repository.updateIfPresent(schedule)) {
-            throw new WorkScheduleNotFoundException();
+        if (effectiveFrom.isBefore(LocalDate.now(clock))) {
+            throw new ScheduleConflictException("La vigencia de un cambio debe comenzar hoy o en una fecha futura.");
         }
-        return schedule;
+        existing.ifPresent(version -> repository.supersede(version.id()));
+        var assigned = new WorkScheduleVersion(UUID.randomUUID(), workerId, schedule, effectiveFrom, false);
+        repository.insert(assigned);
+        return assigned;
+    }
+
+    public WorkScheduleVersion current(UUID workerId) {
+        workers.find(workerId);
+        return applicable(workerId, LocalDate.now(clock)).orElseThrow(WorkScheduleNotFoundException::new);
+    }
+
+    public List<WorkScheduleVersion> history(UUID workerId) {
+        workers.find(workerId);
+        return repository.history(workerId);
+    }
+
+    public Optional<WorkScheduleVersion> applicable(UUID workerId, LocalDate date) {
+        return repository.findApplicable(workerId, date);
+    }
+
+    public List<WorkScheduleVersion> applicable(Collection<UUID> workerIds, LocalDate date) {
+        return workerIds.isEmpty() ? List.of() : repository.findApplicable(workerIds, date);
     }
 }

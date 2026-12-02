@@ -7,4 +7,4 @@
 - **Pruebas.** Desde `backend/`, ejecuta `.\mvnw.cmd clean verify` en PowerShell o `sh ./mvnw clean verify` en macOS y Linux. Mantén las pruebas unitarias independientes de PostgreSQL y reporta por separado las pruebas de integración ejecutadas.
 - **Git.** Trabaja en la rama asignada y conserva los cambios ajenos. Requiere autorización explícita para commits, pushes o merges. Revisa `git status`, `git diff` y `git diff --check` antes de entregar. Mantén las credenciales, herramientas locales y cachés fuera de Git.
 
-El [README](../README.md) describe cómo activar el entorno. La [documentación técnica](Documentacion_Sprint_1.pdf) registra la arquitectura, las decisiones de diseño y los flujos de uso.
+El [README](../README.md) describe cómo activar el entorno. La [documentación técnica](Documentacion_Sprint_1.pdf) registra la arquitectura y el uso del backend. La [guía de integración](Guia_Integracion_Frontend.pdf) explica los contratos que consume el frontend.

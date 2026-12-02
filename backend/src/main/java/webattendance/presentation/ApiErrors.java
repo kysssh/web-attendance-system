@@ -9,20 +9,24 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import webattendance.attendance.application.AttendanceConflictException;
 import webattendance.attendance.application.AttendanceNotFoundException;
-import webattendance.schedule.application.WorkScheduleAlreadyExistsException;
+import webattendance.schedule.application.ScheduleConflictException;
 import webattendance.schedule.application.WorkScheduleNotFoundException;
+import webattendance.user.application.UserConflictException;
+import webattendance.user.application.UserNotFoundException;
+import webattendance.user.application.WorkerNotLinkedException;
 import webattendance.worker.application.WorkerNotFoundException;
 
 /** Traduce resultados de aplicación a errores HTTP sin revelar detalles del almacenamiento. */
 @RestControllerAdvice
 class ApiErrors extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler({WorkScheduleNotFoundException.class, AttendanceNotFoundException.class, WorkerNotFoundException.class})
+    @ExceptionHandler({WorkScheduleNotFoundException.class, AttendanceNotFoundException.class,
+            WorkerNotFoundException.class, UserNotFoundException.class, WorkerNotLinkedException.class})
     ProblemDetail missing(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
-    @ExceptionHandler({WorkScheduleAlreadyExistsException.class, AttendanceConflictException.class})
+    @ExceptionHandler({ScheduleConflictException.class, AttendanceConflictException.class, UserConflictException.class})
     ProblemDetail conflict(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
