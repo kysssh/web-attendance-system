@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Page } from '../../app/Page'
 import type { PageProps } from '../../app/types'
 import { USE_MOCKS } from '../../auth/auth-context'
@@ -9,12 +9,13 @@ import { Alert, Field, Input, Select } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { Panel } from '../../components/ui/Panel'
 import { useToast } from '../../components/ui/toast-context'
+import { api, ApiError } from '../../lib/api'
 import { passwordProblem, temporaryPassword } from '../../lib/password'
 import { ROLE_LABEL } from '../../lib/roles'
 import { td, th } from '../../lib/table'
 import { ACCOUNTS } from '../../mocks/accounts'
-import { WORKERS, workerById } from '../../mocks/data'
-import type { UserAccount, UserRole } from '../../types/api'
+import { WORKERS } from '../../mocks/data'
+import type { UserAccount, UserRole, Worker } from '../../types/api'
 
 const ROLE_BADGE: Record<UserRole, string> = {
   ADMINISTRATOR: 'border-primary-200 bg-primary-50 text-primary-800',
@@ -24,23 +25,51 @@ const ROLE_BADGE: Record<UserRole, string> = {
 
 type Dialog = { kind: 'new' } | { kind: 'reset' | 'link'; account: UserAccount } | null
 
-/** Cuentas de acceso: GET/POST /users, PATCH /users/{id}/password y /status. Solo Administrador. */
+/** Mensaje legible para los errores de /users. 409 = usuario o ficha ya usados, o se quedaría sin administradores. */
+function problemText(e: unknown, fallback: string) {
+  if (e instanceof ApiError && e.status !== 0 && e.message && !e.message.startsWith('Error ')) return e.message
+  if (e instanceof ApiError && e.status === 409) return 'El usuario o la ficha ya están en otra cuenta.'
+  return e instanceof Error ? e.message : fallback
+}
+
+const workerLabel = (w: Worker) => `${w.lastNames}, ${w.firstNames}${w.dni ? ` (DNI ${w.dni})` : ''}`
+
+/** Cuentas de acceso: GET/POST /users, PATCH /users/{id}/password, /status y /worker. Solo Administrador. */
 export function CuentasPage({ roleSwitch }: PageProps) {
   const toast = useToast()
-  const [accounts, setAccounts] = useState(USE_MOCKS ? ACCOUNTS : [])
+  const [accounts, setAccounts] = useState<UserAccount[]>(USE_MOCKS ? ACCOUNTS : [])
+  const [workers, setWorkers] = useState<Worker[]>(USE_MOCKS ? WORKERS : [])
+  const [loading, setLoading] = useState(!USE_MOCKS)
+  const [loadError, setLoadError] = useState('')
   const [query, setQuery] = useState('')
   const [role, setRole] = useState<'ALL' | UserRole>('ALL')
   const [dialog, setDialog] = useState<Dialog>(null)
 
+  useEffect(() => {
+    if (USE_MOCKS) return
+    let active = true
+    Promise.all([api.users(), api.workers()])
+      .then(([u, w]) => { if (active) { setAccounts(u); setWorkers(w) } })
+      .catch((e) => { if (active) setLoadError(problemText(e, 'No se pudieron cargar las cuentas.')) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  const workerOf = (id: string | null) => (id ? workers.find((w) => w.id === id) : undefined)
   const visible = accounts.filter((a) => {
-    const w = a.workerId ? workerById(a.workerId) : null
-    const text = `${a.username} ${w ? `${w.firstNames} ${w.lastNames} ${w.id}` : ''}`.toLowerCase()
+    const w = workerOf(a.workerId)
+    const text = `${a.username} ${w ? `${w.firstNames} ${w.lastNames} ${w.dni ?? ''}` : ''}`.toLowerCase()
     return (role === 'ALL' || a.role === role) && text.includes(query.toLowerCase())
   })
-  const update = (id: string, patch: Partial<UserAccount>) => setAccounts((list) => list.map((a) => (a.id === id ? { ...a, ...patch } : a)))
-  const toggle = (a: UserAccount) => {
-    update(a.id, { active: !a.active })
-    toast(a.active ? 'Cuenta desactivada' : 'Cuenta activada', `${a.username} ${a.active ? 'ya no podrá ingresar' : 'puede volver a ingresar'}`)
+  const replace = (a: UserAccount) => setAccounts((list) => list.map((x) => (x.id === a.id ? a : x)))
+
+  const toggle = async (a: UserAccount) => {
+    try {
+      replace(USE_MOCKS ? { ...a, active: !a.active } : await api.setUserActive(a.id, !a.active))
+      toast(a.active ? 'Cuenta desactivada' : 'Cuenta activada', `${a.username} ${a.active ? 'ya no podrá ingresar' : 'puede volver a ingresar'}`)
+    } catch (e) {
+      toast('No se pudo cambiar el estado', problemText(e, 'Inténtalo otra vez.'))
+    }
   }
 
   return (
@@ -48,7 +77,7 @@ export function CuentasPage({ roleSwitch }: PageProps) {
       crumb="Gestión / Cuentas de acceso"
       title="Cuentas de acceso"
       lead="Una cuenta por persona. El rol define qué gestiona; la ficha vinculada le da Mi cuenta."
-      headExtra={<Button variant="primary" disabled={!USE_MOCKS} onClick={() => setDialog({ kind: 'new' })}>Nueva cuenta</Button>}
+      headExtra={<Button variant="primary" disabled={loading || !!loadError} onClick={() => setDialog({ kind: 'new' })}>Nueva cuenta</Button>}
       roleSwitch={roleSwitch}
       toolbar={
         <>
@@ -73,7 +102,7 @@ export function CuentasPage({ roleSwitch }: PageProps) {
         </Card>
       }
     >
-      {!USE_MOCKS && <Alert tone="info">Endpoint pendiente en Sprint 2: la gestión de cuentas (/api/v1/users) aún no está disponible en el backend.</Alert>}
+      {loadError && <Alert tone="error">{loadError}</Alert>}
       <Panel id="cuentas" title="Cuentas registradas" grow>
         <div className="w-full overflow-x-auto">
           <table className="w-full border-collapse">
@@ -84,11 +113,16 @@ export function CuentasPage({ roleSwitch }: PageProps) {
             </tr>
           </thead>
           <tbody>
+            {loading && <tr><td colSpan={5} className={`${td} text-muted`}>Cargando cuentas…</td></tr>}
             {visible.map((a) => (
               <tr key={a.id} className={a.active ? '' : 'text-subtle'}>
                 <td className={`${td} font-mono text-table-number`}>{a.username}</td>
                 <td className={td}>
-                  {a.workerId ? <PersonCell person={workerById(a.workerId)} /> : <span className="text-muted">Sin ficha: no tiene Mi cuenta</span>}
+                  {(() => {
+                    const w = workerOf(a.workerId)
+                    if (w) return <PersonCell person={w} />
+                    return <span className="text-muted">{a.workerId ? 'Ficha vinculada (no encontrada)' : 'Sin ficha: no tiene Mi cuenta'}</span>
+                  })()}
                 </td>
                 <td className={td}><Badge className={ROLE_BADGE[a.role]}>{ROLE_LABEL[a.role]}</Badge></td>
                 <td className={td}>
@@ -100,7 +134,7 @@ export function CuentasPage({ roleSwitch }: PageProps) {
                   <span className="flex gap-0.5">
                     <Button size="sm" variant="ghost" aria-label={`Restablecer contraseña de ${a.username}`} onClick={() => setDialog({ kind: 'reset', account: a })}>Contraseña</Button>
                     {a.role !== 'WORKER' && <Button size="sm" variant="ghost" aria-label={`Ficha vinculada de ${a.username}`} onClick={() => setDialog({ kind: 'link', account: a })}>{a.workerId ? 'Ficha' : 'Vincular'}</Button>}
-                    <Button size="sm" variant={a.active ? 'danger' : 'ghost'} onClick={() => toggle(a)}>{a.active ? 'Desactivar' : 'Activar'}</Button>
+                    <Button size="sm" variant={a.active ? 'danger' : 'ghost'} onClick={() => void toggle(a)}>{a.active ? 'Desactivar' : 'Activar'}</Button>
                   </span>
                 </td>
               </tr>
@@ -113,8 +147,10 @@ export function CuentasPage({ roleSwitch }: PageProps) {
       {dialog?.kind === 'new' && (
         <NewAccountDialog
           taken={accounts}
+          workers={workers}
           onClose={() => setDialog(null)}
-          onCreate={(a) => {
+          onCreate={async (body) => {
+            const a = USE_MOCKS ? { id: `U-${Date.now()}`, active: true, createdAt: new Date().toISOString(), ...body } : await api.createUser(body)
             setAccounts((list) => [...list, a])
             setDialog(null)
             toast('Cuenta creada', `Entrega a ${a.username} su contraseña temporal en persona`)
@@ -122,15 +158,24 @@ export function CuentasPage({ roleSwitch }: PageProps) {
         />
       )}
       {dialog?.kind === 'reset' && (
-        <ResetPasswordDialog account={dialog.account} onClose={() => setDialog(null)} onDone={() => { setDialog(null); toast('Contraseña restablecida', `${dialog.account.username} debe usar la nueva contraseña`) }} />
+        <ResetPasswordDialog
+          account={dialog.account}
+          onClose={() => setDialog(null)}
+          onReset={async (password) => {
+            if (!USE_MOCKS) replace(await api.resetPassword(dialog.account.id, password))
+            setDialog(null)
+            toast('Contraseña restablecida', `${dialog.account.username} debe usar la nueva contraseña`)
+          }}
+        />
       )}
       {dialog?.kind === 'link' && (
         <LinkWorkerDialog
           account={dialog.account}
           taken={accounts}
+          workers={workers}
           onClose={() => setDialog(null)}
-          onLink={(workerId) => {
-            update(dialog.account.id, { workerId })
+          onLink={async (workerId) => {
+            replace(USE_MOCKS ? { ...dialog.account, workerId } : await api.linkWorker(dialog.account.id, workerId))
             setDialog(null)
             toast(workerId ? 'Ficha vinculada' : 'Ficha desvinculada', workerId ? 'La cuenta ya tiene Mi cuenta' : 'La cuenta ya no tiene Mi cuenta')
           }}
@@ -140,9 +185,26 @@ export function CuentasPage({ roleSwitch }: PageProps) {
   )
 }
 
-function freeWorkers(taken: UserAccount[], keep?: string | null) {
+function freeWorkers(workers: Worker[], taken: UserAccount[], keep?: string | null) {
   const used = new Set(taken.map((a) => a.workerId).filter((id) => id && id !== keep))
-  return WORKERS.filter((w) => w.active && !used.has(w.id))
+  return workers.filter((w) => w.active && !used.has(w.id))
+}
+
+/** Ejecuta la acción del diálogo y muestra el error del backend sin cerrarlo. */
+function useSubmit() {
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState('')
+  const run = async (action: () => Promise<void>, fallback: string) => {
+    setBusy(true)
+    setFailure('')
+    try {
+      await action()
+    } catch (e) {
+      setFailure(problemText(e, fallback))
+      setBusy(false)
+    }
+  }
+  return { busy, failure, run }
 }
 
 function PasswordField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error: string }) {
@@ -156,13 +218,16 @@ function PasswordField({ value, onChange, error }: { value: string; onChange: (v
   )
 }
 
-function NewAccountDialog({ taken, onClose, onCreate }: { taken: UserAccount[]; onClose: () => void; onCreate: (a: UserAccount) => void }) {
+type NewAccount = { username: string; password: string; role: UserRole; workerId: string | null }
+
+function NewAccountDialog({ taken, workers: all, onClose, onCreate }: { taken: UserAccount[]; workers: Worker[]; onClose: () => void; onCreate: (a: NewAccount) => Promise<void> }) {
+  const { busy, failure, run } = useSubmit()
   const [username, setUsername] = useState('')
   const [role, setRole] = useState<UserRole>('WORKER')
   const [workerId, setWorkerId] = useState('')
   const [password, setPassword] = useState(temporaryPassword)
   const [tried, setTried] = useState(false)
-  const workers = freeWorkers(taken)
+  const workers = freeWorkers(all, taken)
   const errors = {
     username: !/^[a-z0-9][a-z0-9._-]{2,63}$/.test(username)
       ? 'De 3 a 64 caracteres: minúsculas, números, punto, guion o guion bajo.'
@@ -173,7 +238,7 @@ function NewAccountDialog({ taken, onClose, onCreate }: { taken: UserAccount[]; 
   const create = () => {
     setTried(true)
     if (Object.values(errors).some(Boolean)) return
-    onCreate({ id: `U-${Date.now()}`, username, role, active: true, workerId: workerId || null, createdAt: new Date().toISOString() })
+    void run(() => onCreate({ username, password, role, workerId: workerId || null }), 'No se pudo crear la cuenta.')
   }
   return (
     <Modal
@@ -181,7 +246,7 @@ function NewAccountDialog({ taken, onClose, onCreate }: { taken: UserAccount[]; 
       title="Nueva cuenta"
       subtitle="La persona ingresará con este usuario y la contraseña temporal."
       onClose={onClose}
-      footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={create}>Crear cuenta</Button></>}
+      footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={busy} onClick={create}>{busy ? 'Creando…' : 'Crear cuenta'}</Button></>}
     >
       <Field label="Usuario" required error={tried ? errors.username : ''} help="Por ejemplo, inicial del nombre y apellido: jsalazar.">
         <Input className="font-mono" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} autoCapitalize="none" spellCheck={false} />
@@ -201,16 +266,18 @@ function NewAccountDialog({ taken, onClose, onCreate }: { taken: UserAccount[]; 
       >
         <Select value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
           <option value="">{role === 'WORKER' ? 'Elige una ficha' : 'Sin ficha (solo gestión)'}</option>
-          {workers.map((w) => <option key={w.id} value={w.id}>{w.lastNames}, {w.firstNames} ({w.id})</option>)}
+          {workers.map((w) => <option key={w.id} value={w.id}>{workerLabel(w)}</option>)}
         </Select>
       </Field>
       <PasswordField value={password} onChange={setPassword} error={tried ? errors.password : ''} />
       {workers.length === 0 && <Alert tone="warning">Todas las fichas activas ya tienen cuenta. Registra primero al colaborador.</Alert>}
+      {failure && <Alert tone="error">{failure}</Alert>}
     </Modal>
   )
 }
 
-function ResetPasswordDialog({ account, onClose, onDone }: { account: UserAccount; onClose: () => void; onDone: () => void }) {
+function ResetPasswordDialog({ account, onClose, onReset }: { account: UserAccount; onClose: () => void; onReset: (password: string) => Promise<void> }) {
+  const { busy, failure, run } = useSubmit()
   const [password, setPassword] = useState(temporaryPassword)
   const [tried, setTried] = useState(false)
   const error = passwordProblem(password)
@@ -220,32 +287,34 @@ function ResetPasswordDialog({ account, onClose, onDone }: { account: UserAccoun
       title="Restablecer contraseña"
       subtitle={`Cuenta ${account.username}`}
       onClose={onClose}
-      footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={() => { setTried(true); if (!error) onDone() }}>Restablecer contraseña</Button></>}
+      footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={busy} onClick={() => { setTried(true); if (!error) void run(() => onReset(password), 'No se pudo restablecer la contraseña.') }}>{busy ? 'Guardando…' : 'Restablecer contraseña'}</Button></>}
     >
       <PasswordField value={password} onChange={setPassword} error={tried ? error : ''} />
       <Alert tone="info">La contraseña anterior deja de funcionar al instante. Entrégale la nueva en persona.</Alert>
+      {failure && <Alert tone="error">{failure}</Alert>}
     </Modal>
   )
 }
 
-function LinkWorkerDialog({ account, taken, onClose, onLink }: { account: UserAccount; taken: UserAccount[]; onClose: () => void; onLink: (id: string | null) => void }) {
+function LinkWorkerDialog({ account, taken, workers: all, onClose, onLink }: { account: UserAccount; taken: UserAccount[]; workers: Worker[]; onClose: () => void; onLink: (id: string | null) => Promise<void> }) {
+  const { busy, failure, run } = useSubmit()
   const [workerId, setWorkerId] = useState(account.workerId ?? '')
-  const workers = freeWorkers(taken, account.workerId)
+  const workers = freeWorkers(all, taken, account.workerId)
   return (
     <Modal
       open
       title={account.workerId ? 'Cambiar ficha vinculada' : 'Vincular ficha'}
       subtitle={`Cuenta ${account.username}, ${ROLE_LABEL[account.role]}`}
       onClose={onClose}
-      footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={() => onLink(workerId || null)}>Guardar</Button></>}
+      footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={busy} onClick={() => void run(() => onLink(workerId || null), 'No se pudo guardar la ficha.')}>{busy ? 'Guardando…' : 'Guardar'}</Button></>}
     >
       <Field label="Ficha" help="Con ficha, la cuenta ve sus horas y envía justificaciones. Sus permisos de gestión no cambian.">
         <Select value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
           <option value="">Sin ficha (solo gestión)</option>
-          {workers.map((w) => <option key={w.id} value={w.id}>{w.lastNames}, {w.firstNames} ({w.id})</option>)}
+          {workers.map((w) => <option key={w.id} value={w.id}>{workerLabel(w)}</option>)}
         </Select>
       </Field>
-      <Alert tone="warning">Requiere el endpoint propuesto PATCH /users/&#123;id&#125;/worker en el backend.</Alert>
+      {failure && <Alert tone="error">{failure}</Alert>}
     </Modal>
   )
 }
