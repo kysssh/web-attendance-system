@@ -36,7 +36,7 @@ export interface Correction {
   newDate?: string
   newAt: string
   reason: string
-  correctedAt: string
+  correctedAt?: string | null
   correctedBy?: string
   correctedByUserId?: string | null
 }
@@ -76,11 +76,11 @@ export interface AttendanceResponse {
   workerType: WorkerType
   date: string
   scheduleId?: string
-  formalStartTime: string
-  formalEndTime: string
+  formalStartTime?: string | null
+  formalEndTime?: string | null
   toleranceMinutes: number
-  entryAt: string
-  exitAt: string | null
+  entryAt?: string | null
+  exitAt?: string | null
   status: AttendanceStatus
   earlyDepartureAuthorized: boolean
   overtimeRequested: boolean
@@ -99,13 +99,13 @@ export interface DailyAttendanceResponse {
   legacyName?: string
   workerType: WorkerType
   scheduleId?: string
-  formalStartTime: string
-  formalEndTime: string
+  formalStartTime?: string | null
+  formalEndTime?: string | null
   toleranceMinutes: number
   attendanceId: string | null
   attendanceIds?: string[]
-  entryAt: string | null
-  exitAt: string | null
+  entryAt?: string | null
+  exitAt?: string | null
   status: AttendanceStatus
   earlyDepartureAuthorized: boolean
   overtimeRequested: boolean
@@ -124,8 +124,8 @@ export interface DailyAttendanceRow {
   firstNames: string
   lastNames: string
   workerType: WorkerType
-  formalStartTime: string
-  formalEndTime: string
+  formalStartTime: string | null
+  formalEndTime: string | null
   toleranceMinutes: number
   attendanceId: string | null
   entryAt: string | null

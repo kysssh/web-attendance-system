@@ -137,7 +137,7 @@ export function AsistenciaPage({ role, roleSwitch }: PageProps) {
                   return (
                     <tr key={key} onClick={() => setSelected(key)} className={`${rowClick} ${selected === key ? 'bg-primary-50' : ''}`}>
                       <td className={td}><PersonCell person={r} withType /></td>
-                      <td className={`${td} font-mono text-table-number text-muted`}>{r.formalStartTime}–{r.formalEndTime}</td>
+                      <td className={`${td} font-mono text-table-number text-muted`}>{r.formalStartTime ?? '—'}–{r.formalEndTime ?? '—'}</td>
                       <td className={`${td} font-mono text-table-number`}>{r.entryAt ?? '—'}</td>
                       <td className={`${td} font-mono text-table-number`}>{r.exitAt ?? '—'}</td>
                       <td className={td}><CintaJornada row={r} width={selectedRow ? 150 : 190} /></td>

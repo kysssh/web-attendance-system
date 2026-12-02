@@ -11,25 +11,27 @@ const TO = toMinutes('20:30')
 export function CintaJornada({ row, width = 200 }: { row: DailyAttendanceRow; width?: number }) {
   const H = 26
   const x = (m: number) => ((m - FROM) / (TO - FROM)) * width
-  const s = toMinutes(row.formalStartTime)
-  const e = toMinutes(row.formalEndTime)
+  const hasSchedule = Boolean(row.formalStartTime && row.formalEndTime)
+  const s = row.formalStartTime ? toMinutes(row.formalStartTime) : FROM
+  const e = row.formalEndTime ? toMinutes(row.formalEndTime) : TO
   const c = row.calculations
   const label = row.absent
     ? 'Inasistencia'
     : !row.entryAt
-      ? 'Sin entrada'
-      : `Entrada ${row.entryAt}${row.exitAt ? `, salida ${row.exitAt}` : ', salida pendiente'}`
+      ? `Sin entrada${hasSchedule ? '' : ', horario no asignado'}`
+      : `Entrada ${row.entryAt}${row.exitAt ? `, salida ${row.exitAt}` : ', salida pendiente'}${hasSchedule ? '' : ', horario no asignado'}`
 
   const parts = []
-  if (row.absent) parts.push(<rect key="abs" x={x(s)} y={6} width={x(e) - x(s)} height={10} fill="url(#hz-lost)" />)
-  else if (row.entryAt) {
+  if (row.absent) {
+    if (hasSchedule) parts.push(<rect key="abs" x={x(s)} y={6} width={x(e) - x(s)} height={10} fill="url(#hz-lost)" />)
+  } else if (row.entryAt) {
     const i = toMinutes(row.entryAt)
     const o = row.exitAt ? toMinutes(row.exitAt) : Math.max(i + 20, toMinutes('10:30'))
-    if (c && c.lateSeconds > 0) parts.push(<rect key="late" x={x(s)} y={6} width={x(i) - x(s)} height={10} fill="url(#hz-lost)" />)
+    if (hasSchedule && c && c.lateSeconds > 0) parts.push(<rect key="late" x={x(s)} y={6} width={x(i) - x(s)} height={10} fill="url(#hz-lost)" />)
     parts.push(
       <rect key="work" x={x(i)} y={5} width={Math.max(2, x(Math.min(o, e)) - x(i))} height={12} rx={2} className="fill-series-normal" opacity={row.exitAt ? 1 : 0.45} />,
     )
-    if (row.exitAt && c) {
+    if (hasSchedule && row.exitAt && c) {
       if (o < e) parts.push(<rect key="early" x={x(o)} y={6} width={x(e) - x(o)} height={10} fill={row.earlyDepartureAuthorized ? 'url(#hz-unworked)' : 'url(#hz-lost)'} />)
       if (o > e) {
         const cls = c.recognizedOvertimeSeconds ? 'fill-series-extra' : c.potentialOvertimeSeconds ? 'fill-series-extra-no' : 'fill-primary-300'
@@ -41,9 +43,9 @@ export function CintaJornada({ row, width = 200 }: { row: DailyAttendanceRow; wi
   return (
     <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} role="img" aria-label={label} className="block overflow-visible">
       <title>{label}</title>
-      <rect x={x(s)} y={6} width={x(e) - x(s)} height={10} rx={2} className="fill-primary-100" />
-      <rect x={x(s)} y={6} width={x(s + row.toleranceMinutes) - x(s)} height={10} className="fill-primary-200" />
-      {[row.formalStartTime, row.formalEndTime].map((t, k) => (
+      {hasSchedule && <rect x={x(s)} y={6} width={x(e) - x(s)} height={10} rx={2} className="fill-primary-100" />}
+      {hasSchedule && <rect x={x(s)} y={6} width={x(s + row.toleranceMinutes) - x(s)} height={10} className="fill-primary-200" />}
+      {hasSchedule && [row.formalStartTime, row.formalEndTime].map((t, k) => t && (
         <g key={t}>
           <line x1={x(toMinutes(t))} x2={x(toMinutes(t))} y1={17} y2={20} stroke="#B7C4D4" />
           <text x={x(toMinutes(t))} y={H} textAnchor={k === 0 ? 'start' : 'end'} className="fill-subtle font-mono text-[9.5px]">

@@ -96,7 +96,7 @@ export function MarkDialog({
       }
     >
       {error && <Alert tone="error">{error}</Alert>}
-      <WhoCard person={row} extra={`. Horario ${row.formalStartTime} a ${row.formalEndTime}`} />
+      <WhoCard person={row} extra={`. Horario ${row.formalStartTime ?? 'no asignado'} a ${row.formalEndTime ?? 'no asignado'}`} />
       {out && <Alert tone="info">Entrada registrada a las {row.entryAt}. La jornada sigue abierta hasta registrar la salida.</Alert>}
       <Field label={`Hora de ${kind}`} required help="Formato de 24 horas.">
         <Input type="time" step="60" className="font-mono" value={at} onChange={(e) => setAt(e.target.value)} disabled={!isAdministrator || busy} />
@@ -105,7 +105,7 @@ export function MarkDialog({
         <>
           <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-control border border-border px-3 py-2.5">
             <input type="checkbox" checked={earlyDepartureAuthorized} onChange={(e) => setEarlyDepartureAuthorized(e.target.checked)} disabled={!isAdministrator || busy} className="mt-1 size-4 accent-primary-700" />
-            <span><b>Salida anticipada autorizada</b><small className="block text-help text-muted">Para salidas antes de las {row.formalEndTime}; el tiempo autorizado no cuenta como trabajado.</small></span>
+            <span><b>Salida anticipada autorizada</b><small className="block text-help text-muted">Para salidas antes de las {row.formalEndTime ?? 'la hora de salida asignada'}; el tiempo autorizado no cuenta como trabajado.</small></span>
           </label>
           <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-control border border-border px-3 py-2.5">
             <input type="checkbox" checked={overtimeRequested} onChange={(e) => setOvertimeRequested(e.target.checked)} disabled={!isAdministrator || busy} className="mt-1 size-4 accent-primary-700" />
