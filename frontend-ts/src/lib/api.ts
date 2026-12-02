@@ -8,7 +8,8 @@
  */
 import type { DailyAttendanceRow, Session, UserAccount, UserRole, Worker, WorkerSchedule } from '../types/api'
 
-const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
+/** Misma variable que el README del backend: incluye /api/v1. Producción: https://web-attendance-backend.onrender.com/api/v1 */
+const BASE = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1').replace(/\/$/, '')
 let authHeader: string | null = null
 let onUnauthorized: (() => void) | null = null
 
@@ -53,7 +54,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (!res.ok) {
     const problem = await res.json().catch(() => null)
-    if (res.status === 401 && path !== '/api/v1/session') onUnauthorized?.()
+    if (res.status === 401 && path !== '/session') onUnauthorized?.()
     throw new ApiError(res.status, problem?.detail ?? `Error ${res.status}`)
   }
   return res.status === 204 ? (undefined as T) : res.json()
@@ -63,28 +64,28 @@ const json = (method: string, body: unknown): RequestInit => ({ method, body: JS
 
 export const api = {
   /** "Iniciar sesión": valida las credenciales y devuelve rol y ficha vinculada. */
-  session: () => request<Session>('/api/v1/session'),
+  session: () => request<Session>('/session'),
 
   // Mi cuenta: toda cuenta con ficha vinculada (pendiente en el backend para ADMINISTRATOR y HUMAN_RESOURCES).
-  me: () => request<Worker>('/api/v1/me'),
-  mySchedule: () => request<WorkerSchedule>('/api/v1/me/schedule'),
-  myAttendance: (from: string, to: string) => request<DailyAttendanceRow[]>(`/api/v1/me/attendance?from=${from}&to=${to}`),
+  me: () => request<Worker>('/me'),
+  mySchedule: () => request<WorkerSchedule>('/me/schedule'),
+  myAttendance: (from: string, to: string) => request<DailyAttendanceRow[]>(`/me/attendance?from=${from}&to=${to}`),
   /** Propuesto: PATCH /api/v1/me/password con la contraseña actual (aún no existe). */
-  changeMyPassword: (currentPassword: string, newPassword: string) => request<void>('/api/v1/me/password', json('PATCH', { currentPassword, newPassword })),
+  changeMyPassword: (currentPassword: string, newPassword: string) => request<void>('/me/password', json('PATCH', { currentPassword, newPassword })),
 
   // Cuentas de acceso (solo Administrador).
-  users: () => request<UserAccount[]>('/api/v1/users'),
-  createUser: (body: { username: string; password: string; role: UserRole; workerId: string | null }) => request<UserAccount>('/api/v1/users', json('POST', body)),
-  resetPassword: (id: string, password: string) => request<void>(`/api/v1/users/${id}/password`, json('PATCH', { password })),
-  setUserActive: (id: string, active: boolean) => request<UserAccount>(`/api/v1/users/${id}/status`, json('PATCH', { active })),
+  users: () => request<UserAccount[]>('/users'),
+  createUser: (body: { username: string; password: string; role: UserRole; workerId: string | null }) => request<UserAccount>('/users', json('POST', body)),
+  resetPassword: (id: string, password: string) => request<void>(`/users/${id}/password`, json('PATCH', { password })),
+  setUserActive: (id: string, active: boolean) => request<UserAccount>(`/users/${id}/status`, json('PATCH', { active })),
   /** Propuesto: PATCH /api/v1/users/{id}/worker para vincular o cambiar la ficha (aún no existe). */
-  linkWorker: (id: string, workerId: string | null) => request<UserAccount>(`/api/v1/users/${id}/worker`, json('PATCH', { workerId })),
+  linkWorker: (id: string, workerId: string | null) => request<UserAccount>(`/users/${id}/worker`, json('PATCH', { workerId })),
 
-  workers: () => request<Worker[]>('/api/v1/workers'),
-  attendanceOn: (date: string) => request<DailyAttendanceRow[]>(`/api/v1/attendance?date=${date}`),
-  checkIn: (workerId: string, at?: string) => request('/api/v1/attendance/check-in', json('POST', { workerId, at })),
+  workers: () => request<Worker[]>('/workers'),
+  attendanceOn: (date: string) => request<DailyAttendanceRow[]>(`/attendance?date=${date}`),
+  checkIn: (workerId: string, at?: string) => request('/attendance/check-in', json('POST', { workerId, at })),
   checkOut: (attendanceId: string, body: { at?: string; earlyDepartureAuthorized: boolean; overtimeRequested: boolean }) =>
-    request('/api/v1/attendance/check-out', json('POST', { attendanceId, ...body })),
-  correctMark: (id: string, body: { field: 'ENTRY' | 'EXIT'; at: string; reason: string }) => request(`/api/v1/attendance/${id}/marks`, json('PATCH', body)),
-  dailyReportCsvUrl: (date: string) => `${BASE}/api/v1/reports/daily.csv?date=${date}`,
+    request('/attendance/check-out', json('POST', { attendanceId, ...body })),
+  correctMark: (id: string, body: { field: 'ENTRY' | 'EXIT'; at: string; reason: string }) => request(`/attendance/${id}/marks`, json('PATCH', body)),
+  dailyReportCsvUrl: (date: string) => `${BASE}/reports/daily.csv?date=${date}`,
 }
