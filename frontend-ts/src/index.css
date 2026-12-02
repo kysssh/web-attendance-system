@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+/*
+ * Línea visual del Panel de Control de Asistencia (PC4 · Team Dev 2).
+ * Fuente de verdad: pc4/Base/guia-ui-panel-admin.md (PC4-F01).
+ * Tailwind v4 genera las utilidades a partir de estos tokens:
+ *   --color-primary-700  ->  bg-primary-700, text-primary-700, border-primary-700
+ *   --text-page-title    ->  text-page-title
+ *   --radius-card        ->  rounded-card
+ */
+@theme {
+  /* Tipografía */
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+  --text-page-title: 28px;
+  --text-page-title--line-height: 36px;
+  --text-page-title--font-weight: 700;
+  --text-section-title: 18px;
+  --text-section-title--line-height: 26px;
+  --text-section-title--font-weight: 600;
+  --text-body: 14px;
+  --text-body--line-height: 22px;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-label--font-weight: 600;
+  --text-help: 12px;
+  --text-help--line-height: 18px;
+  --text-table-number: 13px;
+  --text-table-number--line-height: 20px;
+  --text-table-number--font-weight: 500;
+
+  /* Neutros */
+  --color-canvas: #F5F7FA;
+  --color-surface: #FFFFFF;
+  --color-border: #D8DEE8;
+  --color-line: #EDF0F4;
+  --color-ink: #172033;
+  --color-muted: #526075;
+  --color-subtle: #68758A;
+  --color-sidebar: #182F49;
+
+  /* Primario (azul pizarra institucional) */
+  --color-primary-50: #F2F6FA;
+  --color-primary-100: #E4ECF4;
+  --color-primary-200: #C8D7E6;
+  --color-primary-300: #A5BDD4;
+  --color-primary-400: #7899B8;
+  --color-primary-500: #54789C;
+  --color-primary-600: #385E83;
+  --color-primary-700: #294C72;
+  --color-primary-800: #203D5D;
+  --color-primary-900: #182F49;
+
+  /* Semánticos (fondo 50, borde 200, texto 700/800) */
+  --color-success-50: #ECF8F0;
+  --color-success-200: #B8E3C6;
+  --color-success-700: #17633D;
+  --color-warning-50: #FFF7E8;
+  --color-warning-200: #F4D28A;
+  --color-warning-800: #854D0E;
+  --color-error-50: #FEF0F0;
+  --color-error-200: #F3B8BC;
+  --color-error-700: #B42332;
+  --color-info-50: #EDF7FC;
+  --color-info-200: #B9DDED;
+  --color-info-700: #155E8A;
+
+  /* Tipos de colaborador: siempre con forma + sigla + nombre */
+  --color-adm-bg: #EEF3FA;
+  --color-adm-text: #294C72;
+  --color-doc-bg: #F4EFFA;
+  --color-doc-text: #633C83;
+  --color-obr-bg: #FDF3E8;
+  --color-obr-text: #854D0E;
+
+  /* Series del reporte y de la cinta de jornada (validadas para daltonismo) */
+  --color-series-normal: #2F6FB3;
+  --color-series-extra: #0F9D7A;
+  --color-series-extra-no: #E09A00;
+  --color-series-lost: #D94F4F;
+  --color-series-unworked: #8467D8;
+
+  /* Forma y elevación */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-chip: 6px;
+  --shadow-card: 0 1px 2px 0 rgb(23 32 51 / 0.06), 0 1px 3px 0 rgb(23 32 51 / 0.08);
+  --shadow-pop: 0 12px 32px -12px rgb(23 32 51 / 0.28), 0 2px 8px -2px rgb(23 32 51 / 0.08);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-canvas font-sans text-body text-ink antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(84 120 156 / 0.4);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}

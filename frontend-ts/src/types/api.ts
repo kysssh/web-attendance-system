@@ -1,0 +1,104 @@
+/**
+ * Tipos que reflejan el contrato de la API (backend/openapi.json, rama feature/dev1-backend, commit dd77e57).
+ * Si el backend cambia un campo, se cambia aquí primero.
+ */
+
+export type WorkerType = 'ADMINISTRATIVE' | 'TEACHER' | 'LABORER'
+export type AttendanceStatus = 'NO_ENTRY' | 'OPEN' | 'CLOSED'
+export type UserRole = 'ADMINISTRATOR' | 'HUMAN_RESOURCES' | 'WORKER'
+
+export interface Worker {
+  id: string
+  firstNames: string
+  lastNames: string
+  type: WorkerType
+  dni: string | null
+  active: boolean
+}
+
+export interface Calculation {
+  presenceSeconds: number
+  workedSeconds: number
+  normalSeconds: number
+  lunchDeductionSeconds: number
+  lateSeconds: number
+  lostSeconds: number
+  unworkedAuthorizedSeconds: number
+  potentialOvertimeSeconds: number
+  recognizedOvertimeSeconds: number
+}
+
+export interface Correction {
+  field: 'ENTRY' | 'EXIT'
+  previousAt: string
+  newAt: string
+  reason: string
+  correctedAt: string
+}
+
+/** Una fila de GET /api/v1/attendance?date= (una por colaborador activo). */
+export interface DailyAttendanceRow {
+  date: string
+  workerId: string
+  firstNames: string
+  lastNames: string
+  workerType: WorkerType
+  formalStartTime: string
+  formalEndTime: string
+  toleranceMinutes: number
+  attendanceId: string | null
+  entryAt: string | null
+  exitAt: string | null
+  status: AttendanceStatus
+  earlyDepartureAuthorized: boolean
+  overtimeRequested: boolean
+  corrected: boolean
+  corrections: Correction[]
+  /** Solo en esta maqueta: inasistencia confirmada (pendiente de definir en el backend). */
+  absent?: boolean
+  calculations: Calculation | null
+}
+
+export interface WorkerSchedule {
+  workerId: string
+  startTime: string
+  endTime: string
+  toleranceMinutes: number
+  effectiveFrom: string
+}
+
+/** Aún no existe en el backend (cambio 11 de la guía). Se usa con datos de prueba. */
+export type JustificationStatus = 'PENDING' | 'LATE' | 'APPROVED' | 'REJECTED'
+export interface Justification {
+  id: string
+  workerId: string
+  date: string
+  kind: 'Tardanza' | 'Inasistencia'
+  minutes: number
+  reason: string
+  fileName: string
+  sentAt: string
+  dueDate: string
+  status: JustificationStatus
+  admitted?: boolean
+  resolutionComment?: string
+  history: string[]
+}
+
+/** Respuesta de GET /api/v1/session. `workerId` es la ficha vinculada; si existe, la cuenta tiene "Mi cuenta". */
+export interface Session {
+  id: string
+  username: string
+  role: UserRole
+  workerId: string | null
+}
+
+/** Respuesta de GET /api/v1/users (solo Administrador). */
+export interface UserAccount {
+  id: string
+  username: string
+  role: UserRole
+  active: boolean
+  workerId: string | null
+  createdAt: string
+}
