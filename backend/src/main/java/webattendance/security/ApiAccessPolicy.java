@@ -17,7 +17,7 @@ import webattendance.user.domain.UserRole;
 final class ApiAccessPolicy {
     private static final List<UserRole> ADMIN = List.of(ADMINISTRATOR);
     private static final List<UserRole> GENERAL_READ = List.of(ADMINISTRATOR, HUMAN_RESOURCES);
-    private static final List<UserRole> PERSONAL = List.of(WORKER);
+    private static final List<UserRole> AUTHENTICATED = List.of(ADMINISTRATOR, WORKER, HUMAN_RESOURCES);
 
     record Rule(HttpMethod method, String path, List<UserRole> roles) {
         String[] roleNames() {
@@ -26,12 +26,13 @@ final class ApiAccessPolicy {
     }
 
     static final List<Rule> RULES = List.of(
-            route(GET, "/session", List.of(ADMINISTRATOR, WORKER, HUMAN_RESOURCES)),
+            route(GET, "/session", AUTHENTICATED),
             route(GET, "/users", ADMIN),
             route(POST, "/users", ADMIN),
             route(GET, "/users/{id}", ADMIN),
             route(PATCH, "/users/{id}/password", ADMIN),
             route(PATCH, "/users/{id}/status", ADMIN),
+            route(PATCH, "/users/{id}/worker", ADMIN),
             route(GET, "/workers", GENERAL_READ),
             route(POST, "/workers", ADMIN),
             route(GET, "/workers/{id}", GENERAL_READ),
@@ -46,10 +47,11 @@ final class ApiAccessPolicy {
             route(PATCH, "/attendance/{id}/marks", ADMIN),
             route(GET, "/reports/daily", GENERAL_READ),
             route(GET, "/reports/daily.csv", GENERAL_READ),
-            route(GET, "/me", PERSONAL),
-            route(GET, "/me/schedule", PERSONAL),
-            route(GET, "/me/attendance", PERSONAL),
-            route(GET, "/me/attendance/{id}", PERSONAL)
+            route(GET, "/me", AUTHENTICATED),
+            route(GET, "/me/schedule", AUTHENTICATED),
+            route(GET, "/me/attendance", AUTHENTICATED),
+            route(GET, "/me/attendance/{id}", AUTHENTICATED),
+            route(PATCH, "/me/password", AUTHENTICATED)
     );
 
     private ApiAccessPolicy() {}

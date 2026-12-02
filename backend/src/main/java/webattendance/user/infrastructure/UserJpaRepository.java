@@ -24,6 +24,17 @@ interface UserJpaRepository extends JpaRepository<UserRow, UUID> {
     void updatePassword(UUID id, String hash);
 
     @Modifying(clearAutomatically = true)
+    @Query("""
+            update UserRow u set u.passwordHash = :newHash
+            where u.id = :id and u.active = true and u.passwordHash = :currentHash
+            """)
+    int updatePasswordIfCurrent(UUID id, String currentHash, String newHash);
+
+    @Modifying(clearAutomatically = true)
     @Query("update UserRow u set u.active = :active where u.id = :id")
     void updateStatus(UUID id, boolean active);
+
+    @Modifying(clearAutomatically = true)
+    @Query("update UserRow u set u.workerId = :workerId where u.id = :id")
+    void updateWorker(UUID id, UUID workerId);
 }

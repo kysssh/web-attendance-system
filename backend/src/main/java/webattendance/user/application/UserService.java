@@ -3,6 +3,7 @@ package webattendance.user.application;
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -61,6 +62,32 @@ public class UserService {
     public UserAccount resetPassword(UUID id, String password) {
         required(id);
         users.updatePassword(id, passwords.encode(password));
+        return required(id);
+    }
+
+    @PreAuthorize("isAuthenticated() and #id == principal.account().id()")
+    @Transactional
+    public void changeOwnPassword(UUID id, String currentPassword, String newPassword) {
+        var credentials = users.findCredentials(id).orElseThrow(UserNotFoundException::new);
+        var currentHash = credentials.passwordHash();
+        var newHash = passwords.encodeReplacement(currentPassword, newPassword, currentHash);
+        if (!users.updatePasswordIfCurrent(id, currentHash, newHash)) {
+            throw new IllegalArgumentException(AccountPasswords.INVALID_CURRENT);
+        }
+    }
+
+    @PreAuthorize(ADMIN_ONLY)
+    @Transactional
+    public UserAccount linkWorker(UUID id, UUID workerId) {
+        var account = required(id);
+        if (Objects.equals(account.workerId(), workerId)) {
+            return account;
+        }
+        var linked = account.withWorkerId(workerId);
+        if (workerId != null) {
+            workers.find(workerId);
+        }
+        users.updateWorker(linked.id(), linked.workerId());
         return required(id);
     }
 

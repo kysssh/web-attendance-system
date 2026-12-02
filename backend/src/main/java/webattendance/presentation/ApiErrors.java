@@ -13,6 +13,7 @@ import webattendance.schedule.application.ScheduleConflictException;
 import webattendance.schedule.application.WorkScheduleNotFoundException;
 import webattendance.user.application.UserConflictException;
 import webattendance.user.application.UserNotFoundException;
+import webattendance.user.application.WorkerNotLinkedException;
 import webattendance.worker.application.WorkerNotFoundException;
 
 /** Traduce resultados de aplicación a errores HTTP sin revelar detalles del almacenamiento. */
@@ -20,7 +21,7 @@ import webattendance.worker.application.WorkerNotFoundException;
 class ApiErrors extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({WorkScheduleNotFoundException.class, AttendanceNotFoundException.class,
-            WorkerNotFoundException.class, UserNotFoundException.class})
+            WorkerNotFoundException.class, UserNotFoundException.class, WorkerNotLinkedException.class})
     ProblemDetail missing(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }

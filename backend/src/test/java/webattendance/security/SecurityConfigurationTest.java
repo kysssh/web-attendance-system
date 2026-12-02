@@ -70,5 +70,6 @@ class SecurityConfigurationTest {
         assertFalse(apiCors.getAllowedOrigins().contains("https://unconfigured.example"));
         assertTrue(apiCors.getAllowedMethods().contains("PATCH"));
         assertTrue(apiCors.getExposedHeaders().contains("Content-Disposition"));
+        assertTrue(apiCors.getExposedHeaders().contains("Retry-After"));
     }
 }

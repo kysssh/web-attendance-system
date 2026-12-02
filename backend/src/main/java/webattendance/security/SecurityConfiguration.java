@@ -2,6 +2,7 @@ package webattendance.security;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
 
@@ -12,10 +13,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -52,20 +56,25 @@ class SecurityConfiguration {
 
     @Bean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-    SecurityFilterChain securityFilterChain(HttpSecurity http, UrlBasedCorsConfigurationSource attendanceCors)
+    SecurityFilterChain securityFilterChain(HttpSecurity http, UrlBasedCorsConfigurationSource attendanceCors,
+                                            UserDetailsService users, PasswordEncoder passwordEncoder, Clock clock)
             throws Exception {
+        var provider = new DaoAuthenticationProvider(users);
+        provider.setPasswordEncoder(passwordEncoder);
+        var basicAuthentication = new ProviderManager(provider);
+        var attempts = new LoginAttempts(clock);
         return http
+                .authenticationManager(authentication -> attempts.authenticate(authentication.getName(),
+                        () -> basicAuthentication.authenticate(authentication)))
                 .cors(cors -> cors.configurationSource(attendanceCors))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint((request, response, exception) ->
-                                SecurityProblems.unauthenticated(response))
+                        .authenticationEntryPoint(SecurityProblems::authenticationFailure)
                         .accessDeniedHandler((request, response, exception) -> SecurityProblems.forbidden(response)))
-                .httpBasic(basic -> basic.authenticationEntryPoint((request, response, exception) ->
-                        SecurityProblems.unauthenticated(response)))
+                .httpBasic(basic -> basic.authenticationEntryPoint(SecurityProblems::authenticationFailure))
                 .authorizeHttpRequests(access -> {
                     access.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                             .requestMatchers(HttpMethod.GET, "/healthz", "/swagger-ui.html", "/swagger-ui/**",
@@ -91,7 +100,7 @@ class SecurityConfiguration {
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE,
                 RequiredRequestHeaderFilter.HEADER));
-        configuration.setExposedHeaders(List.of(HttpHeaders.CONTENT_DISPOSITION, HttpHeaders.LOCATION));
+        configuration.setExposedHeaders(List.of(HttpHeaders.CONTENT_DISPOSITION, HttpHeaders.LOCATION, HttpHeaders.RETRY_AFTER));
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);
         return source;

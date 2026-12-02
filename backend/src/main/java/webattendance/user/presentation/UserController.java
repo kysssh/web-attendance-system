@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -73,6 +74,13 @@ class UserController {
         return UserResponse.from(users.setStatus(id, request.active()));
     }
 
+    @PatchMapping("/{id}/worker")
+    @Operation(summary = "Vincular una ficha a una cuenta existente",
+            description = "Envía workerId con el UUID de una ficha libre o null para desvincular una cuenta administrativa o de RRHH.")
+    UserResponse linkWorker(@PathVariable UUID id, @RequestBody WorkerLinkRequest request) {
+        return UserResponse.from(users.linkWorker(id, request.workerId()));
+    }
+
     record UserRequest(@NotBlank @Size(max = UserAccount.MAX_USERNAME_LENGTH) String username,
                        @NotBlank @Size(min = 12, max = 72) @Schema(format = "password", accessMode = Schema.AccessMode.WRITE_ONLY)
                        String password, @NotNull UserRole role,
@@ -94,6 +102,10 @@ class UserController {
     }
 
     record StatusRequest(@NotNull Boolean active) {}
+
+    record WorkerLinkRequest(@JsonProperty(value = "workerId", required = true)
+                             @Schema(types = {"string", "null"}, format = "uuid", requiredMode = Schema.RequiredMode.REQUIRED)
+                             UUID workerId) {}
 
     record UserResponse(UUID id, String username, UserRole role, boolean active, UUID workerId, Instant createdAt) {
         static UserResponse from(UserAccount account) {

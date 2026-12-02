@@ -37,6 +37,11 @@ class JpaUserAdapter implements UserRepository {
     }
 
     @Override
+    public Optional<UserCredentials> findCredentials(UUID id) {
+        return rows.findById(id).map(UserRow::toCredentials);
+    }
+
+    @Override
     public Optional<UserAccount> find(UUID id) {
         return rows.findById(id).map(UserRow::toAccount);
     }
@@ -58,8 +63,18 @@ class JpaUserAdapter implements UserRepository {
     }
 
     @Override
+    public boolean updatePasswordIfCurrent(UUID id, String currentHash, String newHash) {
+        return rows.updatePasswordIfCurrent(id, currentHash, newHash) == 1;
+    }
+
+    @Override
     public void updateStatus(UUID id, boolean active) {
         rows.updateStatus(id, active);
+    }
+
+    @Override
+    public void updateWorker(UUID id, UUID workerId) {
+        rows.updateWorker(id, workerId);
     }
 
     @Override

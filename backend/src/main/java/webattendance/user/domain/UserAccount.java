@@ -34,4 +34,8 @@ public record UserAccount(UUID id, String username, UserRole role, boolean activ
     public UserAccount withActive(boolean enabled) {
         return new UserAccount(id, username, role, enabled, workerId, createdAt);
     }
+
+    public UserAccount withWorkerId(UUID linkedWorkerId) {
+        return new UserAccount(id, username, role, active, linkedWorkerId, createdAt);
+    }
 }

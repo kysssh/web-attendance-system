@@ -149,7 +149,7 @@ class UserAccessIT {
         assertCode(403, "POST", "/attendance/check-out", Map.of(), hr);
         assertCode(403, "PATCH", "/attendance/" + ownAttendance + "/marks", Map.of(), hr);
         assertCode(403, "GET", "/users", null, hr);
-        assertCode(403, "GET", "/me", null, hr);
+        assertEquals("La cuenta no tiene una ficha vinculada", call(404, "GET", "/me", null, hr).get("detail").asString());
     }
 
     @Test
@@ -177,6 +177,114 @@ class UserAccessIT {
 
     @Test
     @Order(4)
+    void linksExistingAccountsAndScopesAllPersonalReadsToTheirOwnWorker() throws Exception {
+        var initial = get("/session", ADMIN);
+        String initialId = initial.get("id").asString();
+        String hrPassword = testPassword();
+        String hr = basic("ficha-rrhh", hrPassword);
+        String hrId = user("ficha-rrhh", hrPassword, "HUMAN_RESOURCES", null).get("id").asString();
+        String adminWorker = worker("Ficha administrativa");
+        String hrWorker = worker("Ficha RRHH");
+        String adminMark = mark(adminWorker);
+        String hrMark = mark(hrWorker);
+        assertNoWorker(ADMIN, adminMark);
+        assertNoWorker(hr, hrMark);
+
+        var linkedAdmin = link(200, initialId, adminWorker, ADMIN);
+        assertEquals(initialId, linkedAdmin.get("id").asString());
+        assertEquals(linkedAdmin, link(200, initialId, adminWorker, ADMIN));
+        assertEquals(initialId, get("/session", ADMIN).get("id").asString());
+        assertEquals(adminWorker, get("/session", ADMIN).get("workerId").asString());
+        link(403, hrId, hrWorker, hr);
+        link(404, hrId, UUID.randomUUID().toString(), ADMIN);
+        link(409, hrId, adminWorker, ADMIN);
+        link(200, hrId, hrWorker, ADMIN);
+        assertCode(400, "PATCH", "/users/" + hrId + "/worker", Map.of(), ADMIN);
+        assertEquals(hrWorker, get("/session", hr).get("workerId").asString());
+
+        assertOnlyOwnWorker(ADMIN, adminWorker, hrWorker, adminMark, hrMark);
+        assertOnlyOwnWorker(hr, hrWorker, adminWorker, hrMark, adminMark);
+        assertTrue(link(200, hrId, null, ADMIN).get("workerId").isNull());
+        assertTrue(link(200, initialId, null, ADMIN).get("workerId").isNull());
+        assertEquals(initial, get("/session", ADMIN));
+        assertNoWorker(hr, hrMark);
+
+        String workerPassword = testPassword();
+        String workerAuth = basic("vinculo-obligatorio", workerPassword);
+        String workerId = user("vinculo-obligatorio", workerPassword, "WORKER", hrWorker).get("id").asString();
+        link(400, workerId, null, ADMIN);
+        assertEquals(hrWorker, get("/session", workerAuth).get("workerId").asString());
+    }
+
+    @Test
+    @Order(5)
+    void onlyOneConcurrentLinkToTheSameWorkerCommitsInPostgres() throws Exception {
+        String secondPassword = testPassword();
+        user("vinculos-admin", secondPassword, "ADMINISTRATOR", null);
+        String second = basic("vinculos-admin", secondPassword);
+        String firstId = user("vinculo-uno", testPassword(), "HUMAN_RESOURCES", null).get("id").asString();
+        String secondId = user("vinculo-dos", testPassword(), "HUMAN_RESOURCES", null).get("id").asString();
+        String workerId = worker("Vínculo concurrente");
+        var body = Map.of("workerId", workerId);
+        var first = http.sendAsync(request("PATCH", "/users/" + firstId + "/worker", body, ADMIN),
+                HttpResponse.BodyHandlers.ofByteArray());
+        var other = http.sendAsync(request("PATCH", "/users/" + secondId + "/worker", body, second),
+                HttpResponse.BodyHandlers.ofByteArray());
+        int firstStatus = first.get(20, TimeUnit.SECONDS).statusCode();
+        int secondStatus = other.get(20, TimeUnit.SECONDS).statusCode();
+        assertEquals(List.of(200, 409), List.of(firstStatus, secondStatus).stream().sorted().toList());
+        assertEquals(UUID.fromString(firstStatus == 200 ? firstId : secondId),
+                jdbc.queryForObject("select id from users where worker_id = ?", UUID.class, UUID.fromString(workerId)));
+        // Deja el conjunto de administradores activos del escenario original.
+        var secondSession = get("/session", second);
+        call(200, "PATCH", "/users/" + secondSession.get("id").asString() + "/status", Map.of("active", false), ADMIN);
+    }
+
+    @Test
+    @Order(6)
+    void changesOwnPasswordForEveryRoleEvenWhenAnAccountHasNoWorker() throws Exception {
+        verifyOwnPassword("clave-admin", "ADMINISTRATOR", null);
+        verifyOwnPassword("clave-rrhh", "HUMAN_RESOURCES", null);
+        verifyOwnPassword("clave-worker", "WORKER", worker("Cambio de contraseña"));
+    }
+
+    @Test
+    @Order(7)
+    void returnsUniformUnauthorizedAndLimitsBasicAuthenticationAcrossEndpoints() throws Exception {
+        String activePassword = testPassword();
+        String disabledPassword = testPassword();
+        user("intentos-activa", activePassword, "HUMAN_RESOURCES", null);
+        String disabledId = user("intentos-inactiva", disabledPassword, "HUMAN_RESOURCES", null).get("id").asString();
+        call(200, "PATCH", "/users/" + disabledId + "/status", Map.of("active", false), ADMIN);
+
+        var unknown = send("GET", "/session", null, basic("intentos-ausente", testPassword()));
+        var wrong = send("GET", "/session", null, basic("intentos-activa", testPassword()));
+        var disabled = send("GET", "/session", null, basic("intentos-inactiva", disabledPassword));
+        for (var response : List.of(unknown, wrong, disabled)) {
+            assertEquals(401, response.statusCode());
+            assertEquals(json.readTree(unknown.body()), json.readTree(response.body()));
+            assertEquals(unknown.headers().firstValue("WWW-Authenticate"), response.headers().firstValue("WWW-Authenticate"));
+        }
+
+        for (int i = 0; i < 4; i++) {
+            String route = i % 2 == 0 ? "/workers" : "/session";
+            assertCode(401, "GET", route, null, basic("INTENTOS-ACTIVA", testPassword()));
+            assertCode(401, "GET", route, null, basic("intentos-ausente", testPassword()));
+            assertCode(401, "GET", route, null, basic("intentos-inactiva", disabledPassword));
+        }
+        var blocked = send("GET", "/session", null, basic("intentos-activa", activePassword));
+        for (var response : List.of(blocked,
+                send("GET", "/workers", null, basic("intentos-ausente", testPassword())),
+                send("GET", "/workers", null, basic("intentos-inactiva", disabledPassword)))) {
+            assertEquals(429, response.statusCode());
+            assertEquals(json.readTree(blocked.body()), json.readTree(response.body()));
+            assertEquals("900", response.headers().firstValue("Retry-After").orElseThrow());
+            assertTrue(response.headers().firstValue("WWW-Authenticate").isEmpty());
+        }
+    }
+
+    @Test
+    @Order(8)
     void identifiesBothAdministratorsAndProtectsTheLastActiveOneUnderConcurrency() throws Exception {
         String secondPassword = testPassword();
         var created = user("segunda-admin", secondPassword, "ADMINISTRATOR", null);
@@ -211,6 +319,60 @@ class UserAccessIT {
         assertEquals(2, persisted.size());
         assertTrue(persisted.valueStream().anyMatch(firstCorrection::equals));
         assertTrue(persisted.valueStream().anyMatch(secondCorrection::equals));
+    }
+
+    private void assertNoWorker(String auth, String attendanceId) throws Exception {
+        for (var path : List.of("/me", "/me/schedule", "/me/attendance", "/me/attendance/" + attendanceId)) {
+            assertEquals("La cuenta no tiene una ficha vinculada", call(404, "GET", path, null, auth).get("detail").asString());
+        }
+    }
+
+    private void assertOnlyOwnWorker(String auth, String own, String other, String ownAttendance, String otherAttendance)
+            throws Exception {
+        assertEquals(own, get("/me?workerId=" + other, auth).get("id").asString());
+        assertEquals(own, get("/me/schedule", auth).get("workerId").asString());
+        var history = get("/me/attendance?from=" + DAY + "&to=" + DAY + "&workerId=" + other, auth);
+        assertEquals(List.of(ownAttendance), history.valueStream().map(row -> row.get("id").asString()).toList());
+        assertEquals(ownAttendance, get("/me/attendance/" + ownAttendance, auth).get("id").asString());
+        assertCode(404, "GET", "/me/attendance/" + otherAttendance, null, auth);
+    }
+
+    private void verifyOwnPassword(String username, String role, String workerId) throws Exception {
+        String oldPassword = testPassword();
+        String newPassword = testPassword();
+        String id = user(username, oldPassword, role, workerId).get("id").asString();
+        String oldBasic = basic(username, oldPassword);
+        var session = get("/session", oldBasic);
+        var invalid = call(400, "PATCH", "/me/password", passwordChange(testPassword(), newPassword), oldBasic);
+        assertEquals("La contraseña actual es incorrecta.", invalid.get("detail").asString());
+        assertCode(400, "PATCH", "/me/password", passwordChange(oldPassword, "Sololetraslargas"), oldBasic);
+        assertCode(400, "PATCH", "/me/password", passwordChange(oldPassword, oldPassword), oldBasic);
+        assertTrue(passwords.matches(oldPassword, hash(id)));
+
+        var changed = send("PATCH", "/me/password", passwordChange(oldPassword, newPassword), oldBasic);
+        assertEquals(204, changed.statusCode());
+        assertEquals(0, changed.body().length);
+        assertTrue(passwords.matches(newPassword, hash(id)));
+        assertFalse(passwords.matches(oldPassword, hash(id)));
+        assertCode(401, "GET", "/session", null, oldBasic);
+        assertEquals(session, get("/session", basic(username, newPassword)));
+        if (role.equals("ADMINISTRATOR")) {
+            call(200, "PATCH", "/users/" + id + "/status", Map.of("active", false), ADMIN);
+        }
+    }
+
+    private JsonNode link(int expected, String id, String workerId, String authorization) throws Exception {
+        var body = json.createObjectNode();
+        if (workerId == null) {
+            body.putNull("workerId");
+        } else {
+            body.put("workerId", workerId);
+        }
+        return call(expected, "PATCH", "/users/" + id + "/worker", body, authorization);
+    }
+
+    private static Map<String, String> passwordChange(String current, String next) {
+        return Map.of("currentPassword", current, "newPassword", next);
     }
 
     private String worker(String name) throws Exception {

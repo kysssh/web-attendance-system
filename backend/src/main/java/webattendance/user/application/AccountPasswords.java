@@ -1,6 +1,7 @@
 package webattendance.user.application;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component;
 class AccountPasswords {
     static final int MIN_CHARACTERS = 12;
     static final int MAX_BYTES = 72;
+    static final String INVALID_CURRENT = "La contraseña actual es incorrecta.";
     private static final Pattern BCRYPT = Pattern.compile("\\$2[aby]\\$(0[4-9]|[12][0-9]|3[01])\\$[./A-Za-z0-9]{53}");
     private final PasswordEncoder encoder;
 
@@ -26,6 +28,16 @@ class AccountPasswords {
             throw new IllegalArgumentException("La contraseña requiere al menos 12 caracteres, letras y algún dígito o símbolo, sin caracteres de control y con un máximo de 72 bytes UTF-8.");
         }
         return encoder.encode(password);
+    }
+
+    String encodeReplacement(String currentPassword, String newPassword, String currentHash) {
+        if (!encoder.matches(currentPassword, currentHash)) {
+            throw new IllegalArgumentException(INVALID_CURRENT);
+        }
+        if (Objects.equals(currentPassword, newPassword)) {
+            throw new IllegalArgumentException("La contraseña nueva debe ser distinta de la actual.");
+        }
+        return encode(newPassword);
     }
 
     String bootstrapHash(String rawPassword, String hash) {

@@ -1,10 +1,12 @@
 package webattendance.security;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
@@ -21,6 +23,7 @@ import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 
 @Configuration(proxyBeanMethods = false)
@@ -48,25 +51,40 @@ class SecurityOpenApiConfiguration {
             openApi.getPaths().forEach((path, item) -> item.readOperationsMap().forEach((method, operation) -> {
                 var rule = ApiAccessPolicy.required(HttpMethod.valueOf(method.name()), path);
                 operation.addExtension("x-allowed-roles", List.of(rule.roleNames()));
-                operation.setDescription("Roles permitidos en esta operación. " + String.join(", ", rule.roleNames()) + ".");
+                var roles = "Roles permitidos en esta operación. " + String.join(", ", rule.roleNames()) + ".";
+                var description = operation.getDescription();
+                operation.setDescription(description == null || description.isBlank() ? roles : description + "\n\n" + roles);
                 boolean writes = WRITES.contains(method);
+                boolean ownPassword = path.equals("/api/v1/me/password");
+                boolean linkWorker = path.equals("/api/v1/users/{id}/worker");
                 if (writes) {
                     operation.addParametersItem(new Parameter().name(RequiredRequestHeaderFilter.HEADER)
                             .in("header").required(true).description("Cabecera de protección de escrituras.")
                             .schema(new StringSchema()._enum(List.of(RequiredRequestHeaderFilter.VALUE))
                                     ._default(RequiredRequestHeaderFilter.VALUE)));
-                    addProblem(operation.getResponses(), "409", "Conflicto con el estado actual o con datos existentes.");
+                    if (!ownPassword) {
+                        addProblem(operation.getResponses(), "409", linkWorker
+                                ? "La ficha ya está vinculada a otra cuenta."
+                                : "Conflicto con el estado actual o con datos existentes.");
+                    }
                 }
                 if (writes || path.contains("{") || path.contains("/reports/") || path.endsWith("/attendance")) {
-                    addProblem(operation.getResponses(), "400", "Cuerpo, formato o parámetro inválido.");
+                    addProblem(operation.getResponses(), "400", ownPassword
+                            ? "La contraseña actual es incorrecta o la nueva contraseña es inválida."
+                            : "Cuerpo, formato o parámetro inválido.");
                 }
-                if (path.contains("{") || path.endsWith("/check-in") || path.endsWith("/check-out")
-                        || path.equals("/api/v1/me/schedule")
+                if (method == PathItem.HttpMethod.GET && (path.equals("/api/v1/me") || path.startsWith("/api/v1/me/"))) {
+                    addProblem(operation.getResponses(), "404", "La cuenta no tiene una ficha vinculada o el recurso personal no existe.");
+                } else if (path.contains("{") || path.endsWith("/check-in") || path.endsWith("/check-out")
                         || (writes && path.equals("/api/v1/users"))) {
                     addProblem(operation.getResponses(), "404", "Recurso solicitado inexistente.");
                 }
                 addProblem(operation.getResponses(), "401", "Credenciales incorrectas, ausentes o cuenta desactivada.");
                 addProblem(operation.getResponses(), "403", "Acceso denegado o cabecera de escritura ausente.");
+                addProblem(operation.getResponses(), "429", "Autenticación bloqueada temporalmente.");
+                operation.getResponses().get("429").addHeaderObject(HttpHeaders.RETRY_AFTER, new Header()
+                        .description("Segundos de espera antes del siguiente intento.")
+                        .schema(new IntegerSchema().minimum(BigDecimal.ONE)));
             }));
         };
     }
