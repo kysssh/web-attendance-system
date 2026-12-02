@@ -19,10 +19,16 @@ import { JornadaDetail } from './JornadaDetail'
 
 type Filter = 'ALL' | AttendanceStatus
 const rowKey = (r: DailyAttendanceRow) => r.attendanceId ?? `${r.date}-${r.workerId}`
+const localToday = () => {
+  const date = new Date()
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
 
 export function AsistenciaPage({ role, roleSwitch }: PageProps) {
-  const [rows, setRows] = useState<DailyAttendanceRow[]>(() => (USE_MOCKS ? attendanceOn(TODAY) : []))
-  const [loading, setLoading] = useState(!USE_MOCKS)
+  const [date, setDate] = useState(() => USE_MOCKS ? TODAY : localToday())
+  const [rows, setRows] = useState<DailyAttendanceRow[]>([])
+  const [rowsForDate, setRowsForDate] = useState('')
+  const [loadedDate, setLoadedDate] = useState('')
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<Filter>('ALL')
   const [query, setQuery] = useState('')
@@ -32,34 +38,42 @@ export function AsistenciaPage({ role, roleSwitch }: PageProps) {
   useEffect(() => {
     if (USE_MOCKS) return
     let active = true
-    api.workers()
-      .then((workers) => api.attendanceList(new Map(workers.map((w) => [w.id, w]))))
+    api.attendanceOn(date)
       .then((list) => {
         if (!active) return
+        setError('')
         setRows(list)
+        setRowsForDate(date)
       })
       .catch((e) => {
         if (!active) return
         setError(e instanceof Error ? e.message : 'No se pudo cargar la asistencia.')
       })
       .finally(() => {
-        if (active) setLoading(false)
+        if (active) setLoadedDate(date)
       })
     return () => {
       active = false
     }
-  }, [])
+  }, [date])
 
   const edit = canEdit(role)
-  const count = (s: AttendanceStatus) => rows.filter((r) => r.status === s).length
-  const visible = rows.filter(
+  const canRegisterEntry = USE_MOCKS || date === localToday()
+  const visibleRows = USE_MOCKS ? attendanceOn(date) : rowsForDate === date ? rows : []
+  const loading = !USE_MOCKS && loadedDate !== date
+  const count = (s: AttendanceStatus) => visibleRows.filter((r) => r.status === s).length
+  const visible = visibleRows.filter(
     (r) => (filter === 'ALL' || r.status === filter) && `${r.workerId} ${r.lastNames} ${r.firstNames}`.toLowerCase().includes(query.toLowerCase()),
   )
-  const selectedRow = rows.find((r) => rowKey(r) === selected)
-  const dialogRow = rows.find((r) => rowKey(r) === dialog?.key)
+  const selectedRow = visibleRows.find((r) => rowKey(r) === selected)
+  const dialogRow = visibleRows.find((r) => rowKey(r) === dialog?.key)
+  const replaceRow = (updated: DailyAttendanceRow) => {
+    setRows((list) => list.map((item) => item.workerId === updated.workerId && item.date === updated.date ? updated : item))
+    setSelected(rowKey(updated))
+  }
 
   const filters: [Filter, string, number][] = [
-    ['ALL', 'Todos', rows.length],
+    ['ALL', 'Todos', visibleRows.length],
     ['NO_ENTRY', 'Sin entrada', count('NO_ENTRY')],
     ['OPEN', 'Salida pendiente', count('OPEN')],
     ['CLOSED', 'Cerradas', count('CLOSED')],
@@ -74,6 +88,7 @@ export function AsistenciaPage({ role, roleSwitch }: PageProps) {
       roleSwitch={roleSwitch}
       toolbar={
         <>
+          <Input type="date" className="w-full sm:w-45" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Fecha de asistencia" />
           <div role="group" aria-label="Filtrar por estado" className="inline-flex flex-wrap gap-0.5 rounded-control border border-border bg-surface p-0.5">
             {filters.map(([key, label, n]) => (
               <button
@@ -89,7 +104,7 @@ export function AsistenciaPage({ role, roleSwitch }: PageProps) {
           </div>
           <Input className="w-full sm:w-70" placeholder="Buscar por nombre o identificador" value={query} onChange={(e) => setQuery(e.target.value)} />
           <span className="ml-auto text-help text-muted">
-            {USE_MOCKS ? 'Martes 01/12/2026. Cada colaborador tiene su horario asignado.' : `${rows.length} marcaciones registradas en el servidor.`}
+            {USE_MOCKS ? `${date}. Cada colaborador tiene su horario asignado.` : `${visibleRows.length} colaboradores en ${date}.`}
           </span>
         </>
       }
@@ -129,7 +144,8 @@ export function AsistenciaPage({ role, roleSwitch }: PageProps) {
                       <td className={td}><DayStateBadge state={r.status} /></td>
                       {edit && (
                         <td className={td} onClick={(e) => e.stopPropagation()}>
-                          {r.status === 'NO_ENTRY' && <Button variant="primary" size="sm" onClick={() => setDialog({ kind: 'entrada', key })}>Registrar entrada</Button>}
+                          {r.status === 'NO_ENTRY' && canRegisterEntry && <Button variant="primary" size="sm" onClick={() => setDialog({ kind: 'entrada', key })}>Registrar entrada</Button>}
+                          {r.status === 'NO_ENTRY' && !canRegisterEntry && <Button variant="ghost" size="sm" disabled>Entrada solo hoy</Button>}
                           {r.status === 'OPEN' && <Button size="sm" onClick={() => setDialog({ kind: 'salida', key })}>Registrar salida</Button>}
                           {r.status === 'CLOSED' && <Button variant="ghost" size="sm" onClick={() => setDialog({ kind: 'corregir', key })}>Corregir</Button>}
                         </td>
@@ -143,13 +159,16 @@ export function AsistenciaPage({ role, roleSwitch }: PageProps) {
           </div>
         )}
       </Panel>
-      {dialogRow && dialog?.kind === 'corregir' && <CorrectMarkDialog row={dialogRow} onClose={() => setDialog(null)} />}
+      {dialogRow && dialog?.kind === 'corregir' && (
+        <CorrectMarkDialog row={dialogRow} isAdministrator={role === 'admin'} onClose={() => setDialog(null)} onUpdated={replaceRow} />
+      )}
       {dialogRow && dialog && dialog.kind !== 'corregir' && (
         <MarkDialog
           row={dialogRow}
           kind={dialog.kind}
+          isAdministrator={role === 'admin'}
           onClose={() => setDialog(null)}
-          onCheckedOut={(updated) => setRows((list) => list.map((item) => (item.attendanceId === updated.attendanceId ? updated : item)))}
+          onUpdated={replaceRow}
         />
       )}
     </Page>

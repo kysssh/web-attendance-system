@@ -7,12 +7,16 @@
  * `setCredentials` y la cabecera de `request`.
  */
 import type {
-  Calculation,
+  AttendanceResponse,
   DailyAttendanceRow,
+  DailyAttendanceResponse,
+  ScheduleRequest,
   Session,
   UserAccount,
   UserRole,
   Worker,
+  WorkerRequest,
+  WorkerResponse,
   WorkerSchedule,
   WorkerType,
 } from '../types/api'
@@ -30,20 +34,6 @@ interface BackendSessionResponse {
 export interface BackendScheduleResponse {
   startTime: string
   endTime: string
-}
-
-interface BackendWorkerResponse {
-  id: string
-  firstNames?: string
-  lastNames?: string
-  dni?: string | null
-  active?: boolean
-  name?: string
-  type: WorkerType
-}
-
-export interface BackendWorkerRegistrationResponse extends BackendWorkerResponse {
-  initialPassword: string
 }
 
 interface BackendCalculationsResponse {
@@ -71,7 +61,7 @@ interface BackendAttendanceResponse {
   calculations: BackendCalculationsResponse | null
 }
 
-function splitFullName(fullName?: string): { firstNames: string; lastNames: string } {
+function splitFullName(fullName: string): { firstNames: string; lastNames: string } {
   const parts = (fullName ?? '').trim().split(/\s+/).filter(Boolean)
   if (parts.length <= 1) return { firstNames: parts[0] ?? '', lastNames: '' }
   const splitAt = Math.ceil(parts.length / 2)
@@ -81,56 +71,46 @@ function splitFullName(fullName?: string): { firstNames: string; lastNames: stri
   }
 }
 
-function mapWorker(raw: BackendWorkerResponse): Worker {
-  const legacyName = splitFullName(raw.name)
+function mapWorker(raw: WorkerResponse): Worker {
+  const legacyName = splitFullName(raw.legacyName ?? '')
   return {
     id: raw.id,
-    firstNames: raw.firstNames ?? legacyName.firstNames,
-    lastNames: raw.lastNames ?? legacyName.lastNames,
+    firstNames: raw.firstNames || legacyName.firstNames,
+    lastNames: raw.lastNames || legacyName.lastNames,
     type: raw.type,
     dni: raw.dni ?? null,
-    active: raw.active ?? true,
+    active: raw.active,
   }
 }
 
-function mapCalculations(raw: BackendCalculationsResponse | null): Calculation | null {
-  if (!raw) return null
-  const recognized = raw.recognizedOvertimeSeconds ?? 0
-  return {
-    presenceSeconds: raw.presenceSeconds,
-    workedSeconds: raw.computableSeconds,
-    normalSeconds: Math.max(0, raw.computableSeconds - recognized),
-    lunchDeductionSeconds: raw.lunchDeductionSeconds,
-    lateSeconds: 0,
-    lostSeconds: raw.earlyDepartureSeconds,
-    unworkedAuthorizedSeconds: 0,
-    potentialOvertimeSeconds: raw.potentialOvertimeSeconds,
-    recognizedOvertimeSeconds: recognized,
-  }
-}
-
-export function mapAttendanceRow(raw: BackendAttendanceResponse, worker?: Worker): DailyAttendanceRow {
+export function mapAttendanceRow(raw: DailyAttendanceResponse | AttendanceResponse, worker?: Worker): DailyAttendanceRow {
+  const attendanceId = 'id' in raw ? raw.id : raw.attendanceId
+  const firstNames = 'firstNames' in raw ? raw.firstNames : undefined
+  const lastNames = 'lastNames' in raw ? raw.lastNames : undefined
   const fallbackName = worker
     ? { firstNames: worker.firstNames, lastNames: worker.lastNames }
-    : splitFullName(raw.workerId)
+    : splitFullName('legacyName' in raw ? raw.legacyName ?? '' : '')
   return {
-    date: raw.entryAt.slice(0, 10),
+    date: raw.date,
     workerId: raw.workerId,
-    firstNames: raw.firstNames ?? fallbackName.firstNames,
-    lastNames: raw.lastNames ?? fallbackName.lastNames,
+    firstNames: firstNames ?? fallbackName.firstNames,
+    lastNames: lastNames ?? fallbackName.lastNames,
     workerType: raw.workerType,
     formalStartTime: raw.formalStartTime.slice(0, 5),
     formalEndTime: raw.formalEndTime.slice(0, 5),
-    toleranceMinutes: 0,
-    attendanceId: raw.id,
-    entryAt: raw.entryAt.slice(11, 16),
-    exitAt: raw.exitAt ? raw.exitAt.slice(11, 16) : null,
-    status: raw.exitAt ? 'CLOSED' : 'OPEN',
-    earlyDepartureAuthorized: false,
-    overtimeRequested: (raw.calculations?.recognizedOvertimeSeconds ?? 0) > 0,
-    corrected: false,
-    corrections: [],
-    calculations: mapCalculations(raw.calculations),
+    toleranceMinutes: raw.toleranceMinutes,
+    attendanceId,
+    entryAt: raw.entryAt,
+    exitAt: raw.exitAt,
+    status: raw.status,
+    earlyDepartureAuthorized: raw.earlyDepartureAuthorized,
+    overtimeRequested: raw.overtimeRequested,
+    corrected: raw.corrected,
+    corrections: raw.corrections ?? [],
+    calculations: raw.calculations,
+    ...('absent' in raw && raw.absent !== undefined ? { absent: raw.absent } : {}),
+    ...('justified' in raw && raw.justified !== undefined ? { justified: raw.justified } : {}),
+    ...('requiresReview' in raw && raw.requiresReview !== undefined ? { requiresReview: raw.requiresReview } : {}),
   }
 }
 
@@ -211,33 +191,45 @@ export const api = {
   /** Propuesto: PATCH /api/v1/users/{id}/worker para vincular o cambiar la ficha (aún no existe). */
   linkWorker: (id: string, workerId: string | null) => request<UserAccount>(`/users/${id}/worker`, json('PATCH', { workerId })),
 
-  // Horario formal global (GET/POST/PUT /api/v1/schedule).
-  schedule: () => request<BackendScheduleResponse>('/schedule'),
-  createSchedule: (body: BackendScheduleResponse) => request<BackendScheduleResponse>('/schedule', json('POST', body)),
-  updateSchedule: (body: BackendScheduleResponse) => request<BackendScheduleResponse>('/schedule', json('PUT', body)),
+  // Alias de compatibilidad para la vista de Mi cuenta: consulta el horario personal, no el global.
+  schedule: () => request<BackendScheduleResponse>('/me/schedule'),
+  workerSchedule: (id: string) => request<WorkerSchedule>(`/workers/${id}/schedule`),
+  updateWorkerSchedule: (id: string, body: ScheduleRequest) => request<WorkerSchedule>(`/workers/${id}/schedule`, json('PUT', body)),
+  workerScheduleHistory: (id: string) => request<WorkerSchedule[]>(`/workers/${id}/schedule/history`),
 
-  // Colaboradores (GET/POST /api/v1/workers).
+  // Fichas de colaboradores.
   workers: async (): Promise<Worker[]> => {
-    const list = await request<BackendWorkerResponse[]>('/workers')
+    const list = await request<WorkerResponse[]>('/workers')
     return list.map(mapWorker)
   },
-  createWorker: async (body: { firstNames: string; lastNames: string; type: WorkerType }): Promise<{ worker: Worker; initialPassword: string }> => {
-    const name = `${body.firstNames.trim()} ${body.lastNames.trim()}`.trim()
-    const created = await request<BackendWorkerRegistrationResponse>('/workers', json('POST', { name, type: body.type }))
-    return { worker: mapWorker(created), initialPassword: created.initialPassword }
-  },
+  createWorker: async (body: WorkerRequest): Promise<Worker> => mapWorker(await request<WorkerResponse>('/workers', json('POST', body))),
+  updateWorker: async (id: string, body: WorkerRequest): Promise<Worker> =>
+    mapWorker(await request<WorkerResponse>(`/workers/${id}`, json('PUT', body))),
 
-  // Asistencia (GET /api/v1/attendance y POST /api/v1/attendance/check-out).
-  attendanceList: async (workersById?: Map<string, Worker>): Promise<DailyAttendanceRow[]> => {
-    const list = await request<BackendAttendanceResponse[]>('/attendance')
-    return list.map((item) => mapAttendanceRow(item, workersById?.get(item.workerId)))
+  // Asistencia diaria y marcaciones administrativas.
+  attendanceOn: async (date: string): Promise<DailyAttendanceRow[]> => {
+    const list = await request<DailyAttendanceResponse[]>(`/attendance?date=${encodeURIComponent(date)}`)
+    return list.map((item) => mapAttendanceRow(item))
   },
-  attendanceOn: (date: string) => request<DailyAttendanceRow[]>(`/attendance?date=${date}`),
-  checkIn: (workerId: string, at?: string) => request('/attendance/check-in', json('POST', { workerId, at })),
-  checkOut: async (attendanceId: string, worker?: Worker): Promise<DailyAttendanceRow> => {
-    const updated = await request<BackendAttendanceResponse>('/attendance/check-out', json('POST', { attendanceId }))
+  checkIn: async (worker: Worker, at: string): Promise<DailyAttendanceRow> => {
+    const updated = await request<AttendanceResponse>('/attendance/check-in', json('POST', { workerId: worker.id, at }))
     return mapAttendanceRow(updated, worker)
   },
-  correctMark: (id: string, body: { field: 'ENTRY' | 'EXIT'; at: string; reason: string }) => request(`/attendance/${id}/marks`, json('PATCH', body)),
+  checkOut: async (
+    attendanceId: string,
+    body: { at: string; earlyDepartureAuthorized: boolean; overtimeRequested: boolean },
+    worker: Worker,
+  ): Promise<DailyAttendanceRow> => {
+    const updated = await request<AttendanceResponse>('/attendance/check-out', json('POST', { attendanceId, ...body }))
+    return mapAttendanceRow(updated, worker)
+  },
+  correctMark: async (
+    id: string,
+    body: { field: 'ENTRY' | 'EXIT'; at: string; reason: string },
+    worker: Worker,
+  ): Promise<DailyAttendanceRow> => {
+    const updated = await request<AttendanceResponse>(`/attendance/${id}/marks`, json('PATCH', body))
+    return mapAttendanceRow(updated, worker)
+  },
   dailyReportCsvUrl: (date: string) => `${BASE}/reports/daily.csv?date=${date}`,
 }

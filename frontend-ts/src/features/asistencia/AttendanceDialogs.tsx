@@ -2,60 +2,79 @@ import { useState } from 'react'
 import { USE_MOCKS } from '../../auth/auth-context'
 import { Button } from '../../components/ui/Button'
 import { WhoCard } from '../../components/ui/Display'
-import { Alert, Check, Field, Input, Select } from '../../components/ui/Field'
+import { Alert, Field, Input, Select } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../components/ui/toast-context'
 import { api } from '../../lib/api'
 import { fullName } from '../../lib/format'
-import type { DailyAttendanceRow } from '../../types/api'
+import type { DailyAttendanceRow, Worker } from '../../types/api'
 
-/** Registrar entrada o validar salida (POST /attendance/check-out en Sprint 1). */
+const currentTime = () => {
+  const date = new Date()
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
+const rowAsWorker = (row: DailyAttendanceRow): Worker => ({
+  id: row.workerId,
+  firstNames: row.firstNames,
+  lastNames: row.lastNames,
+  type: row.workerType,
+  dni: null,
+  active: true,
+})
+
+/** Registrar entrada o salida administrativa. */
 export function MarkDialog({
   row,
   kind,
+  isAdministrator,
   onClose,
-  onCheckedOut,
+  onUpdated,
 }: {
   row: DailyAttendanceRow
   kind: 'entrada' | 'salida'
+  isAdministrator: boolean
   onClose: () => void
-  onCheckedOut?: (updated: DailyAttendanceRow) => void
+  onUpdated: (updated: DailyAttendanceRow) => void
 }) {
   const toast = useToast()
   const out = kind === 'salida'
+  const [at, setAt] = useState(() => USE_MOCKS ? (out ? '15:30' : '08:12') : currentTime())
+  const [earlyDepartureAuthorized, setEarlyDepartureAuthorized] = useState(row.earlyDepartureAuthorized)
+  const [overtimeRequested, setOvertimeRequested] = useState(row.overtimeRequested)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const confirm = async () => {
+    if (!isAdministrator) {
+      setError('Solo el rol Administrador puede registrar marcaciones.')
+      return
+    }
     if (USE_MOCKS) {
       onClose()
       toast(out ? 'Salida validada' : 'Entrada registrada', fullName(row))
       return
     }
-    if (!out) {
-      setError('En Sprint 1, la entrada la registra el propio trabajador desde su sesión.')
+    if (!at) {
+      setError('Indica la hora de la marcación.')
       return
     }
-    if (!row.attendanceId) {
+    if (out && !row.attendanceId) {
       setError('La marcación seleccionada no tiene identificador de asistencia.')
       return
     }
     setBusy(true)
     setError('')
     try {
-      const updated = await api.checkOut(row.attendanceId, {
-        id: row.workerId,
-        firstNames: row.firstNames,
-        lastNames: row.lastNames,
-        type: row.workerType,
-        dni: null,
-        active: true,
-      })
-      onCheckedOut?.(updated)
+      const worker = rowAsWorker(row)
+      const updated = out
+        ? await api.checkOut(row.attendanceId!, { at, earlyDepartureAuthorized, overtimeRequested }, worker)
+        : await api.checkIn(worker, at)
+      onUpdated(updated)
       onClose()
-      toast('Salida validada', fullName(row))
+      toast(out ? 'Salida registrada' : 'Entrada registrada', fullName(row))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo validar la salida.')
+      setError(e instanceof Error ? e.message : `No se pudo registrar la ${kind}.`)
     } finally {
       setBusy(false)
     }
@@ -64,41 +83,102 @@ export function MarkDialog({
   return (
     <Modal
       open
-      title={out ? 'Registrar y validar salida' : 'Registrar entrada'}
+      title={out ? 'Registrar salida' : 'Registrar entrada'}
       subtitle="Confirma a quién corresponde la marcación."
       onClose={onClose}
       footer={
         <>
           <Button onClick={onClose} disabled={busy}>Cancelar</Button>
-          <Button variant="primary" onClick={confirm} disabled={busy}>
-            {busy ? 'Validando…' : out ? 'Validar salida' : 'Registrar entrada'}
+          <Button variant="primary" onClick={confirm} disabled={!isAdministrator || busy}>
+            {busy ? 'Guardando…' : out ? 'Registrar salida' : 'Registrar entrada'}
           </Button>
         </>
       }
     >
       {error && <Alert tone="error">{error}</Alert>}
       <WhoCard person={row} extra={`. Horario ${row.formalStartTime} a ${row.formalEndTime}`} />
-      {out && <Alert tone="info">Entrada registrada a las {row.entryAt}. La jornada sigue abierta hasta validar la salida.</Alert>}
-      {USE_MOCKS && (
-        <Field label={`Hora de ${kind}`} required help="Formato de 24 horas. Se completa con la hora actual.">
-          <Input className="w-full font-mono sm:w-45" defaultValue={out ? '15:30' : '08:12'} />
-        </Field>
-      )}
+      {out && <Alert tone="info">Entrada registrada a las {row.entryAt}. La jornada sigue abierta hasta registrar la salida.</Alert>}
+      <Field label={`Hora de ${kind}`} required help="Formato de 24 horas.">
+        <Input type="time" step="60" className="font-mono" value={at} onChange={(e) => setAt(e.target.value)} disabled={!isAdministrator || busy} />
+      </Field>
       {out ? (
         <>
-          <Check title="Salida anticipada autorizada" help={`Para salidas antes de las ${row.formalEndTime}. No genera penalización y el tiempo no laborado no cuenta como trabajado.`} />
-          <Check title="Horas extras solicitadas" help={`Para salidas después de las ${row.formalEndTime}. Solo se reconocen si se pidió al colaborador quedarse.`} />
+          <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-control border border-border px-3 py-2.5">
+            <input type="checkbox" checked={earlyDepartureAuthorized} onChange={(e) => setEarlyDepartureAuthorized(e.target.checked)} disabled={!isAdministrator || busy} className="mt-1 size-4 accent-primary-700" />
+            <span><b>Salida anticipada autorizada</b><small className="block text-help text-muted">Para salidas antes de las {row.formalEndTime}; el tiempo autorizado no cuenta como trabajado.</small></span>
+          </label>
+          <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-control border border-border px-3 py-2.5">
+            <input type="checkbox" checked={overtimeRequested} onChange={(e) => setOvertimeRequested(e.target.checked)} disabled={!isAdministrator || busy} className="mt-1 size-4 accent-primary-700" />
+            <span><b>Horas extras solicitadas</b><small className="block text-help text-muted">Solo se reconocen si se pidió al colaborador quedarse.</small></span>
+          </label>
         </>
       ) : (
-        <Alert tone="warning">Si ya tiene entrada, se conserva la hora original. Tolerancia vigente: {row.toleranceMinutes} min.</Alert>
+        <Alert tone="warning">Tolerancia vigente: {row.toleranceMinutes} min.</Alert>
       )}
     </Modal>
   )
 }
 
-/** Corregir una marcación con motivo (PATCH /attendance/{id}/marks, pendiente en Sprint 2). */
-export function CorrectMarkDialog({ row, onClose }: { row: DailyAttendanceRow; onClose: () => void }) {
+/** Corregir una marcación con motivo (PATCH /attendance/{id}/marks). */
+export function CorrectMarkDialog({
+  row,
+  isAdministrator,
+  onClose,
+  onUpdated,
+}: {
+  row: DailyAttendanceRow
+  isAdministrator: boolean
+  onClose: () => void
+  onUpdated: (updated: DailyAttendanceRow) => void
+}) {
   const toast = useToast()
+  const [field, setField] = useState<'ENTRY' | 'EXIT'>('ENTRY')
+  const [at, setAt] = useState(row.entryAt ?? '')
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const changeField = (next: 'ENTRY' | 'EXIT') => {
+    setField(next)
+    setAt(next === 'ENTRY' ? row.entryAt ?? '' : row.exitAt ?? '')
+  }
+
+  const save = async () => {
+    if (!isAdministrator) {
+      setError('Solo el rol Administrador puede corregir marcaciones.')
+      return
+    }
+    if (!row.attendanceId) {
+      setError('La marcación seleccionada no tiene identificador de asistencia.')
+      return
+    }
+    if (!at || !reason.trim()) {
+      setError('Indica la hora correcta y el motivo de la corrección.')
+      return
+    }
+    if (USE_MOCKS) {
+      onClose()
+      toast('Marcación corregida', `${fullName(row)}, jornada recalculada`)
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const updated = await api.correctMark(
+        row.attendanceId,
+        { field, at, reason: reason.trim() },
+        rowAsWorker(row),
+      )
+      onUpdated(updated)
+      onClose()
+      toast('Marcación corregida', `${fullName(row)}, jornada recalculada`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo corregir la marcación.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <Modal
       open
@@ -107,33 +187,27 @@ export function CorrectMarkDialog({ row, onClose }: { row: DailyAttendanceRow; o
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancelar</Button>
-          <Button
-            variant="primary"
-            disabled={!USE_MOCKS}
-            onClick={() => {
-              onClose()
-              toast('Marcación corregida', `${fullName(row)}, jornada recalculada`)
-            }}
-          >
-            Guardar corrección
+          <Button onClick={onClose} disabled={busy}>Cancelar</Button>
+          <Button variant="primary" disabled={!isAdministrator || busy} onClick={save}>
+            {busy ? 'Guardando…' : 'Guardar corrección'}
           </Button>
         </>
       }
     >
-      {!USE_MOCKS && <Alert tone="info">La corrección manual de marcaciones (PATCH /attendance/&#123;id&#125;/marks) está pendiente para el Sprint 2.</Alert>}
+      {error && <Alert tone="error">{error}</Alert>}
       <WhoCard person={row} />
       <Field label="Marcación" required>
-        <Select>
-          <option>Entrada, {row.entryAt}</option>
-          {row.exitAt && <option>Salida, {row.exitAt}</option>}
+        <Select value={field} onChange={(e) => changeField(e.target.value as 'ENTRY' | 'EXIT')} disabled={!isAdministrator || busy}>
+          <option value="ENTRY">Entrada, {row.entryAt ?? 'sin hora'}</option>
+          {row.exitAt && <option value="EXIT">Salida, {row.exitAt}</option>}
         </Select>
       </Field>
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-        <Field label="Hora registrada"><Input readOnly className="font-mono" value={row.entryAt ?? ''} /></Field>
-        <Field label="Hora correcta" required><Input className="font-mono" placeholder="HH:MM" /></Field>
-      </div>
-      <Field label="Motivo" required><Input placeholder="Por ejemplo: se registró con la hora equivocada" /></Field>
+      <Field label="Hora correcta" required>
+        <Input type="time" step="60" className="font-mono" value={at} onChange={(e) => setAt(e.target.value)} disabled={!isAdministrator || busy} />
+      </Field>
+      <Field label="Motivo" required>
+        <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} placeholder="Por ejemplo: se registró con la hora equivocada" disabled={!isAdministrator || busy} />
+      </Field>
       <Alert tone="warning">Al guardar, el sistema recalcula la jornada y la marca como corregida.</Alert>
     </Modal>
   )
