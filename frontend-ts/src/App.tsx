@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AuthProvider } from './auth/AuthProvider'
 import { USE_MOCKS, useAuth } from './auth/auth-context'
 import { Sidebar } from './app/Sidebar'
@@ -15,9 +15,10 @@ import { MisHorasPage } from './features/mi-cuenta/MisHorasPage'
 import { MisJustificacionesPage } from './features/mi-cuenta/MisJustificacionesPage'
 import { PoliticasPage } from './features/politicas/PoliticasPage'
 import { ReportePage } from './features/reporte/ReportePage'
+import { api } from './lib/api'
 import { roleOf, ROLES, type Role, type ViewId } from './lib/roles'
 import { JUSTIFICATIONS, WORKERS } from './mocks/data'
-import type { Session } from './types/api'
+import type { Session, Worker } from './types/api'
 
 const workerById = (id: string) => WORKERS.find((w) => w.id === id)
 
@@ -58,15 +59,11 @@ function Shell({ session }: { session: Session }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const role: Role = ownAccount ? 'colab' : home
   const personId = session.workerId ?? ''
-  const me = session.workerId
-    ? (USE_MOCKS
-      ? workerById(session.workerId) ?? null
-      : { id: session.workerId, firstNames: 'Colaborador', lastNames: session.username.slice(0, 8), type: 'ADMINISTRATIVE' as const, dni: null, active: true })
-    : null
+  const me = useMyProfile(session)
   const pending = USE_MOCKS ? JUSTIFICATIONS.filter((j) => j.status === 'PENDING' || j.status === 'LATE').length : 0
 
   // Un colaborador sin ficha no tiene nada que ver: el backend no debería permitirlo (WORKER exige ficha).
-  if (home === 'colab' && !me) {
+  if (home === 'colab' && !session.workerId) {
     return <NoProfile onSignOut={() => signOut()} />
   }
 
@@ -130,6 +127,21 @@ function Shell({ session }: { session: Session }) {
       {changing && <ChangePasswordDialog onClose={() => setChanging(false)} />}
     </div>
   )
+}
+
+/** Ficha de la cuenta: GET /me en el backend (404 si no tiene ficha), datos de prueba en modo prototipo. */
+function useMyProfile(session: Session): Worker | null {
+  const [remote, setRemote] = useState<Worker | null>(null)
+  useEffect(() => {
+    if (USE_MOCKS || !session.workerId) return
+    let active = true
+    api.me()
+      .then((w) => { if (active) setRemote(w) })
+      .catch(() => { if (active) setRemote(null) })
+    return () => { active = false }
+  }, [session.workerId])
+  if (!session.workerId) return null
+  return USE_MOCKS ? workerById(session.workerId) ?? null : remote
 }
 
 function NoProfile({ onSignOut }: { onSignOut: () => void }) {

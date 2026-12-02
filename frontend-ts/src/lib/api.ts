@@ -22,9 +22,12 @@ const BASE = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1
 let authHeader: string | null = null
 let onUnauthorized: (() => void) | null = null
 
+/** Backend dd77e57+ devuelve id y workerId; el de Sprint 1 solo username y role. */
 interface BackendSessionResponse {
+  id?: string
   username: string
   role: UserRole
+  workerId?: string | null
 }
 
 export interface BackendScheduleResponse {
@@ -32,14 +35,38 @@ export interface BackendScheduleResponse {
   endTime: string
 }
 
+/** Acepta el contrato nuevo (firstNames, lastNames, legacyName) y el de Sprint 1 (name). */
 interface BackendWorkerResponse {
   id: string
+  name?: string
   firstNames?: string
   lastNames?: string
+  legacyName?: string | null
+  type: WorkerType
   dni?: string | null
   active?: boolean
-  name?: string
-  type: WorkerType
+}
+
+/** GET /me/attendance del backend nuevo: una jornada propia, horas en formato HH:mm. */
+interface BackendPersonalAttendance {
+  /** Nulo en una inasistencia (status NO_ENTRY), desde el Sprint 2. */
+  id: string | null
+  workerId: string
+  workerType: WorkerType
+  date: string
+  formalStartTime: string
+  formalEndTime: string
+  toleranceMinutes: number
+  entryAt: string | null
+  exitAt: string | null
+  status: 'NO_ENTRY' | 'OPEN' | 'CLOSED'
+  absent?: boolean
+  justified?: boolean
+  earlyDepartureAuthorized: boolean
+  overtimeRequested: boolean
+  corrected: boolean
+  corrections?: { field: 'ENTRY' | 'EXIT'; previousAt: string; newAt: string; reason: string; correctedAt: string }[]
+  calculations: Calculation | null
 }
 
 export interface BackendWorkerRegistrationResponse extends BackendWorkerResponse {
@@ -82,14 +109,38 @@ function splitFullName(fullName?: string): { firstNames: string; lastNames: stri
 }
 
 function mapWorker(raw: BackendWorkerResponse): Worker {
-  const legacyName = splitFullName(raw.name)
+  const names = raw.firstNames != null
+    ? { firstNames: raw.firstNames, lastNames: raw.lastNames ?? '' }
+    : splitFullName(raw.name ?? raw.legacyName ?? '')
   return {
     id: raw.id,
-    firstNames: raw.firstNames ?? legacyName.firstNames,
-    lastNames: raw.lastNames ?? legacyName.lastNames,
+    ...names,
     type: raw.type,
     dni: raw.dni ?? null,
     active: raw.active ?? true,
+  }
+}
+
+function mapPersonalAttendance(raw: BackendPersonalAttendance, me: Worker | null): DailyAttendanceRow {
+  return {
+    date: raw.date,
+    workerId: raw.workerId,
+    firstNames: me?.firstNames ?? '',
+    lastNames: me?.lastNames ?? '',
+    workerType: raw.workerType,
+    formalStartTime: raw.formalStartTime.slice(0, 5),
+    formalEndTime: raw.formalEndTime.slice(0, 5),
+    toleranceMinutes: raw.toleranceMinutes,
+    attendanceId: raw.id,
+    entryAt: raw.entryAt,
+    exitAt: raw.exitAt,
+    status: raw.status,
+    absent: raw.absent ?? raw.status === 'NO_ENTRY',
+    earlyDepartureAuthorized: raw.earlyDepartureAuthorized,
+    overtimeRequested: raw.overtimeRequested,
+    corrected: raw.corrected,
+    corrections: raw.corrections ?? [],
+    calculations: raw.calculations,
   }
 }
 
@@ -156,12 +207,18 @@ export class ApiError extends Error {
   }
 }
 
+/** Render Free tarda hasta un minuto en despertar; pasado este límite se informa en lugar de esperar sin fin. */
+const TIMEOUT_MS = 90_000
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const write = init.method && init.method !== 'GET'
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   let res: Response
   try {
     res = await fetch(`${BASE}${path}`, {
       ...init,
+      signal: controller.signal,
       headers: {
         Accept: 'application/json',
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
@@ -170,9 +227,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
         ...init.headers,
       },
     })
-  } catch {
+  } catch (e) {
+    clearTimeout(timer)
+    if (e instanceof DOMException && e.name === 'AbortError') {
+      throw new ApiError(408, 'El servidor no respondió a tiempo. Puede estar activándose; inténtalo otra vez en un minuto.')
+    }
     throw new ApiError(0, 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo otra vez.')
   }
+  clearTimeout(timer)
   if (!res.ok) {
     const problem = await res.json().catch(() => null)
     if (res.status === 401 && path !== '/session') onUnauthorized?.()
@@ -188,27 +250,31 @@ export const api = {
   session: async (): Promise<Session> => {
     const raw = await request<BackendSessionResponse>('/session')
     return {
-      id: raw.username,
+      id: raw.id ?? raw.username,
       username: raw.username,
       role: raw.role,
-      workerId: raw.role === 'WORKER' ? raw.username : null,
+      workerId: raw.workerId ?? null,
     }
   },
 
-  // Mi cuenta (endpoints /me pendientes en Sprint 2; checkInSelf disponible en Sprint 1 para WORKER).
-  me: () => request<Worker>('/me'),
+  // Mi cuenta: toda cuenta con ficha vinculada (backend 946e6c6). 404 si la cuenta no tiene ficha.
+  me: async (): Promise<Worker> => mapWorker(await request<BackendWorkerResponse>('/me')),
   mySchedule: () => request<WorkerSchedule>('/me/schedule'),
-  myAttendance: (from: string, to: string) => request<DailyAttendanceRow[]>(`/me/attendance?from=${from}&to=${to}`),
-  /** Propuesto: PATCH /api/v1/me/password con la contraseña actual (aún no existe). */
+  /** Jornadas propias en un intervalo inclusivo de hasta 90 días. */
+  myAttendance: async (from: string, to: string, me: Worker | null = null): Promise<DailyAttendanceRow[]> => {
+    const list = await request<BackendPersonalAttendance[]>(`/me/attendance?from=${from}&to=${to}`)
+    return list.map((item) => mapPersonalAttendance(item, me))
+  },
+  /** PATCH /me/password: 204 si cambia; 400 si la contraseña actual no coincide o la nueva no cumple las reglas. */
   changeMyPassword: (currentPassword: string, newPassword: string) => request<void>('/me/password', json('PATCH', { currentPassword, newPassword })),
   checkInSelf: () => request<BackendAttendanceResponse>('/attendance/check-in', { method: 'POST' }),
 
-  // Cuentas de acceso (pendiente en Sprint 2).
+  // Cuentas de acceso (solo Administrador, backend 946e6c6).
   users: () => request<UserAccount[]>('/users'),
   createUser: (body: { username: string; password: string; role: UserRole; workerId: string | null }) => request<UserAccount>('/users', json('POST', body)),
-  resetPassword: (id: string, password: string) => request<void>(`/users/${id}/password`, json('PATCH', { password })),
+  resetPassword: (id: string, password: string) => request<UserAccount>(`/users/${id}/password`, json('PATCH', { password })),
   setUserActive: (id: string, active: boolean) => request<UserAccount>(`/users/${id}/status`, json('PATCH', { active })),
-  /** Propuesto: PATCH /api/v1/users/{id}/worker para vincular o cambiar la ficha (aún no existe). */
+  /** Vincula una ficha libre o la quita (null) en cuentas ADMINISTRATOR o HUMAN_RESOURCES. 409 si la ficha ya tiene cuenta. */
   linkWorker: (id: string, workerId: string | null) => request<UserAccount>(`/users/${id}/worker`, json('PATCH', { workerId })),
 
   // Horario formal global (GET/POST/PUT /api/v1/schedule).
