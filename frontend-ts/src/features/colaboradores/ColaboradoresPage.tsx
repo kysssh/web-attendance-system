@@ -9,7 +9,7 @@ import { Alert, Field, Input, Select } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { HideWhenMax, Panel } from '../../components/ui/Panel'
 import { useToast } from '../../components/ui/toast-context'
-import { api, ApiError, type BackendScheduleResponse } from '../../lib/api'
+import { api, type BackendScheduleResponse } from '../../lib/api'
 import { TERM, WORKER_TYPES } from '../../lib/domain'
 import { canEdit } from '../../lib/roles'
 import { td, th } from '../../lib/table'
@@ -32,7 +32,7 @@ export function ColaboradoresPage({ role, roleSwitch }: PageProps) {
     let active = true
     Promise.all([
       api.workers(),
-      api.schedule().catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
+      api.schedule().catch(() => null),
     ])
       .then(([list, schedule]) => {
         if (!active) return

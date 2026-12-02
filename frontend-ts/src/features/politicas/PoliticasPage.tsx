@@ -9,7 +9,7 @@ import { Alert, Field, Input } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { Panel } from '../../components/ui/Panel'
 import { useToast } from '../../components/ui/toast-context'
-import { api, ApiError, type BackendScheduleResponse } from '../../lib/api'
+import { api, type BackendScheduleResponse } from '../../lib/api'
 import { POLICY, WORKER_TYPES } from '../../lib/domain'
 import { dateDMY } from '../../lib/format'
 import { td, tdWrap, th } from '../../lib/table'
@@ -32,7 +32,7 @@ export function PoliticasPage({ roleSwitch }: PageProps) {
     let active = true
     Promise.all([
       api.workers(),
-      api.schedule().catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
+      api.schedule().catch(() => null),
     ])
       .then(([list, schedule]) => {
         if (!active) return
