@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Page } from '../../app/Page'
 import type { PageProps } from '../../app/types'
+import { USE_MOCKS } from '../../auth/auth-context'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card, PersonCell } from '../../components/ui/Display'
@@ -26,7 +27,7 @@ type Dialog = { kind: 'new' } | { kind: 'reset' | 'link'; account: UserAccount }
 /** Cuentas de acceso: GET/POST /users, PATCH /users/{id}/password y /status. Solo Administrador. */
 export function CuentasPage({ roleSwitch }: PageProps) {
   const toast = useToast()
-  const [accounts, setAccounts] = useState(ACCOUNTS)
+  const [accounts, setAccounts] = useState(USE_MOCKS ? ACCOUNTS : [])
   const [query, setQuery] = useState('')
   const [role, setRole] = useState<'ALL' | UserRole>('ALL')
   const [dialog, setDialog] = useState<Dialog>(null)
@@ -47,12 +48,12 @@ export function CuentasPage({ roleSwitch }: PageProps) {
       crumb="Gestión / Cuentas de acceso"
       title="Cuentas de acceso"
       lead="Una cuenta por persona. El rol define qué gestiona; la ficha vinculada le da Mi cuenta."
-      headExtra={<Button variant="primary" onClick={() => setDialog({ kind: 'new' })}>Nueva cuenta</Button>}
+      headExtra={<Button variant="primary" disabled={!USE_MOCKS} onClick={() => setDialog({ kind: 'new' })}>Nueva cuenta</Button>}
       roleSwitch={roleSwitch}
       toolbar={
         <>
-          <Input className="w-[300px]" placeholder="Buscar usuario o nombre" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar" />
-          <Select className="w-[180px]" value={role} onChange={(e) => setRole(e.target.value as 'ALL' | UserRole)} aria-label="Rol">
+          <Input className="w-full sm:w-[300px]" placeholder="Buscar usuario o nombre" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Buscar" />
+          <Select className="w-full sm:w-[180px]" value={role} onChange={(e) => setRole(e.target.value as 'ALL' | UserRole)} aria-label="Rol">
             <option value="ALL">Todos los roles</option>
             {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Select>
@@ -72,8 +73,10 @@ export function CuentasPage({ roleSwitch }: PageProps) {
         </Card>
       }
     >
+      {!USE_MOCKS && <Alert tone="info">Endpoint pendiente en Sprint 2: la gestión de cuentas (/api/v1/users) aún no está disponible en el backend.</Alert>}
       <Panel id="cuentas" title="Cuentas registradas" grow>
-        <table className="w-full border-collapse">
+        <div className="w-full overflow-x-auto">
+          <table className="w-full border-collapse">
           <thead>
             <tr>
               <th className={th}>Usuario</th><th className={th}>Persona vinculada</th><th className={th}>Rol</th>
@@ -104,6 +107,7 @@ export function CuentasPage({ roleSwitch }: PageProps) {
             ))}
           </tbody>
         </table>
+        </div>
       </Panel>
 
       {dialog?.kind === 'new' && (

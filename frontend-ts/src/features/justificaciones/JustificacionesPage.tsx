@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Page } from '../../app/Page'
 import type { PageProps } from '../../app/types'
+import { USE_MOCKS } from '../../auth/auth-context'
 import { JustificationBadge, ReadOnlyPill, Tag } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Avatar, Card, EmptyState, History, PersonCell, Stat } from '../../components/ui/Display'
@@ -22,7 +23,8 @@ const inView = (j: Justification, v: View) => v === 'ALL' || (v === 'review' ? j
 export function JustificacionesPage({ role, roleSwitch }: PageProps) {
   const edit = canEdit(role)
   const [view, setView] = useState<View>('review')
-  const list = JUSTIFICATIONS.filter((j) => inView(j, view))
+  const source = USE_MOCKS ? JUSTIFICATIONS : []
+  const list = source.filter((j) => inView(j, view))
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const selected = list.find((j) => j.id === selectedId) ?? list[0]
 
@@ -36,19 +38,22 @@ export function JustificacionesPage({ role, roleSwitch }: PageProps) {
       toolbar={
         <>
           <span className="text-help text-muted">Vista</span>
-          <Select className="w-[230px]" value={view} onChange={(e) => setView(e.target.value as View)} aria-label="Vista">
-            {VIEWS.map(([k, label]) => <option key={k} value={k}>{label} ({JUSTIFICATIONS.filter((j) => inView(j, k)).length})</option>)}
+          <Select className="w-full sm:w-[230px]" value={view} onChange={(e) => setView(e.target.value as View)} aria-label="Vista">
+            {VIEWS.map(([k, label]) => <option key={k} value={k}>{label} ({source.filter((j) => inView(j, k)).length})</option>)}
           </Select>
-          <span className="ml-auto text-help text-muted">Plazo vigente: {POLICY.justificationDeadlineDays} días hábiles desde la incidencia. Datos de prueba: el backend aún no tiene este módulo.</span>
+          <span className="ml-auto text-help text-muted">Plazo vigente: {POLICY.justificationDeadlineDays} días hábiles desde la incidencia.</span>
         </>
       }
       rail={selected && <JustificationDetail j={selected} edit={edit} />}
+      onCloseRail={() => setSelectedId(null)}
     >
+      {!USE_MOCKS && <Alert tone="info">Endpoint pendiente en Sprint 2: el módulo de justificaciones aún no está disponible en el backend.</Alert>}
       <Panel id="justificaciones" title="Justificaciones recibidas" grow>
         {list.length === 0 ? (
           <EmptyState title="No hay justificaciones en esta vista" text="Cambia la vista para ver otras." />
         ) : (
-          <table className="w-full border-collapse">
+          <div className="w-full overflow-x-auto">
+            <table className="w-full border-collapse">
             <thead>
               <tr>{['Código', 'Colaborador', 'Incidencia', 'Fecha', 'Enviada', 'Vence', 'Estado'].map((h) => <th key={h} className={th}>{h}</th>)}</tr>
             </thead>
@@ -66,6 +71,7 @@ export function JustificacionesPage({ role, roleSwitch }: PageProps) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Panel>
     </Page>
@@ -84,7 +90,7 @@ function JustificationDetail({ j, edit }: { j: Justification; edit: boolean }) {
           <div className="text-help text-muted">{w.id}, {WORKER_TYPES[w.type].name}</div>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Stat label="Incidencia" value={j.kind} />
         <Stat label="Tiempo" value={duration(j.minutes * 60)} />
         <Stat label="Fecha" value={<span className="font-mono">{dateDMY(j.date)}</span>} />
