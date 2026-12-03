@@ -13,7 +13,7 @@ export function RowTags({ row, justification }: { row: DailyAttendanceRow; justi
     if (diff > 0 && diff <= row.toleranceMinutes) tags.push(<Tag key="tol" tone="tolerance">En tolerancia {diff} min</Tag>)
   }
   if (row.corrected) tags.push(<Tag key="fix" tone="fixed">Corregida</Tag>)
-  if (justification?.status === 'APPROVED') tags.push(<Tag key="just" tone="justified">Justificada</Tag>)
+  if (justification?.status === 'APPROVED' || row.justified) tags.push(<Tag key="just" tone="justified">Justificada</Tag>)
   if (c && row.status === 'CLOSED') {
     if (c.recognizedOvertimeSeconds) tags.push(<Tag key="ot" tone="overtime">HE solicitada {duration(c.recognizedOvertimeSeconds)}</Tag>)
     else if (c.potentialOvertimeSeconds) tags.push(<Tag key="otno" tone="overtimeNo">HE no solicitada {duration(c.potentialOvertimeSeconds)}</Tag>)
