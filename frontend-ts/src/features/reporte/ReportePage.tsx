@@ -142,7 +142,15 @@ export function ReportePage({ role, roleSwitch }: PageProps) {
           ) : (
             <>
               <Button disabled={downloading || !!error || loading} onClick={() => void downloadExcel()}>{downloading ? 'Descargando…' : 'Descargar Excel'}</Button>
-              {singleDay && <Button disabled={downloading || !!error} onClick={() => void downloadDayCsv()}>CSV del día</Button>}
+              {singleDay && (
+                <Button
+                  disabled={downloading || !!error}
+                  title={type === 'ALL' ? undefined : 'El CSV diario incluye a todos los colaboradores; el filtro por tipo no se aplica.'}
+                  onClick={() => void downloadDayCsv()}
+                >
+                  {type === 'ALL' ? 'CSV del día' : 'CSV del día (todos)'}
+                </Button>
+              )}
             </>
           )}
           <Button onClick={() => window.print()}>Imprimir</Button>

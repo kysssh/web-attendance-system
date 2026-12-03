@@ -260,28 +260,37 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 async function download(path: string, fallbackName: string): Promise<string> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
-  let res: Response
   try {
-    res = await fetch(`${BASE}${path}`, { signal: controller.signal, headers: { Accept: '*/*', ...(authHeader ? { Authorization: authHeader } : {}) } })
-  } catch {
-    throw new ApiError(0, 'No se pudo descargar el archivo. Revisa tu conexión e inténtalo otra vez.')
+    let res: Response
+    try {
+      res = await fetch(`${BASE}${path}`, { signal: controller.signal, headers: { Accept: '*/*', ...(authHeader ? { Authorization: authHeader } : {}) } })
+    } catch {
+      throw new ApiError(0, 'No se pudo descargar el archivo. Revisa tu conexión e inténtalo otra vez.')
+    }
+    if (!res.ok) {
+      const problem = await res.json().catch(() => null)
+      if (res.status === 401) onUnauthorized?.()
+      throw new ApiError(res.status, problem?.detail ?? `Error ${res.status}`)
+    }
+    const disposition = res.headers.get('Content-Disposition') ?? ''
+    const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1] ?? fallbackName
+    // El límite de tiempo sigue activo mientras se lee el cuerpo: un servidor que se detiene a mitad no deja la descarga colgada.
+    let blob: Blob
+    try {
+      blob = await res.blob()
+    } catch {
+      throw new ApiError(408, 'La descarga se interrumpió. Inténtalo otra vez.')
+    }
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = decodeURIComponent(name)
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    return a.download
   } finally {
     clearTimeout(timer)
   }
-  if (!res.ok) {
-    const problem = await res.json().catch(() => null)
-    if (res.status === 401) onUnauthorized?.()
-    throw new ApiError(res.status, problem?.detail ?? `Error ${res.status}`)
-  }
-  const disposition = res.headers.get('Content-Disposition') ?? ''
-  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1] ?? fallbackName
-  const url = URL.createObjectURL(await res.blob())
-  const a = document.createElement('a')
-  a.href = url
-  a.download = decodeURIComponent(name)
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-  return a.download
 }
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) })
